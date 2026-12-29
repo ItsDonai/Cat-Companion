@@ -45,7 +45,7 @@ sealed class ToyGame {
             cat.ResetPlay(); cat.Begin(Activity.Sit); cat.Say("¿Ya se acabó? :("); return;
         }
         if(toy!=Toy.Laser && following) return;
-        if(cat.ground!=cat.area.Bottom) { cat.motion.Leap(cat.pos,cat.area.Bottom,Rectangle.Empty); return; }
+        if(cat.ground!=cat.area.Bottom) { cat.motion.Leap(cat.pos,cat.area.Bottom,Surface.Empty); return; }
         double dx=tx-cat.pos-cat.Width/2;
         if(Math.Abs(dx)>cat.scale*6) {
             cat.direction=Math.Sign(dx);
@@ -54,7 +54,7 @@ sealed class ToyGame {
 
         } else if(toy==Toy.Laser) {
             if(now-cat.started>420 || cat.state==Activity.Walk) {
-                cat.motion.Leap(tx-cat.Width/2,cat.ground,Rectangle.Empty);
+                cat.motion.Leap(tx-cat.Width/2,cat.ground,Surface.Empty);
                 cat.Say(cat.ground-ty>cat.scale*50 ? "¡Demasiado alto!" : "¡Miau! ♥");
             }
         } else if(ty>=cat.area.Bottom-25) {

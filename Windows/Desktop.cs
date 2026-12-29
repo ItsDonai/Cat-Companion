@@ -16,33 +16,20 @@ sealed class Desktop : IDesktop {
     [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h,[Out] int[] r);
     [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr h,int attr,[Out] int[] r,int size);
 
-    public List<Rectangle> Surfaces(Rectangle area, int width, int height) {
-        var covered=new List<Rectangle>();
-        var surfaces=new List<Rectangle>();
+    List<Surface> snapshot;
+    internal void BeginFrame() { snapshot = null; }
+
+    public IList<Surface> Windows() {
+        if (snapshot != null) return snapshot;
+        snapshot = new List<Surface>();
+        int[] r = new int[4];
         EnumWindows(delegate(IntPtr h,IntPtr data) {
-            if(Control.FromHandle(h)!=null || !IsWindowVisible(h) || IsIconic(h)) return true;
-            int[] r=new int[4];
-            if(DwmGetWindowAttribute(h,14,r,4)==0 && r[0]!=0) return true;
-            if(DwmGetWindowAttribute(h,9,r,16)!=0 && !GetWindowRect(h,r)) return true;
-            Rectangle rect=Rectangle.Intersect(area,Rectangle.FromLTRB(r[0],r[1],r[2],r[3]));
-            if(rect.Width<width || rect.Height<60) return true;
-            if(rect.Top>=area.Top+height) {
-                var parts=new List<Rectangle>{rect};
-                foreach(var cover in covered) {
-                    if(cover.Top>rect.Top || cover.Bottom<=rect.Top) continue;
-                    for(int i=parts.Count-1;i>=0;i--) {
-                        var part=parts[i];
-                        if(!part.IntersectsWith(cover)) continue;
-                        parts.RemoveAt(i);
-                        if(cover.Left-part.Left>=width) parts.Add(Rectangle.FromLTRB(part.Left,part.Top,cover.Left,part.Bottom));
-                        if(part.Right-cover.Right>=width) parts.Add(Rectangle.FromLTRB(cover.Right,part.Top,part.Right,part.Bottom));
-                    }
-                }
-                surfaces.AddRange(parts);
-            }
-            covered.Add(rect);
+            if (!IsWindowVisible(h) || IsIconic(h) || Control.FromHandle(h)!=null) return true;
+            if (DwmGetWindowAttribute(h,14,r,4)==0 && r[0]!=0) return true;
+            if (DwmGetWindowAttribute(h,9,r,16)!=0 && !GetWindowRect(h,r)) return true;
+            snapshot.Add(new Surface(h,Rectangle.FromLTRB(r[0],r[1],r[2],r[3])));
             return true;
         },IntPtr.Zero);
-        return surfaces;
+        return snapshot;
     }
 }

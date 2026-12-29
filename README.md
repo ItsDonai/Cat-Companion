@@ -32,9 +32,13 @@ alcanzar la ventana según su tamaño y el tiempo de vuelo. Si queda demasiado
 alta, prueba **Trepar por una ventana**. Al soltarlo desde arriba, cae sobre
 la primera superficie visible donde quepa completo o sobre el suelo.
 
-La detección de bordes es experimental. Las ventanas superpuestas pueden limitar
-los destinos disponibles. Los globos expresan reacciones breves al juego.
+Para probar el seguimiento, suelta al gato sobre el borde superior de una
+ventana y muévela. Mantiene su posición relativa incluso dormido o con el
+paseo en pausa. Si otra ventana cubre parte del borde, solo camina por el
+tramo visible. Si deja de caber donde está, cae a la siguiente superficie.
 
+La detección usa los rectángulos de Windows. Los huecos transparentes y las
+formas irregulares pueden contar como zonas cubiertas.
 ## Compilar desde el código fuente
 
 Necesitas Windows de 64 bits con el compilador de .NET Framework 4.x.
@@ -81,7 +85,7 @@ manualmente con ventanas reales si modificas el movimiento.
 | [CatSession](Windows/CatSession.cs) | Un reloj y un escritorio compartidos. La sesión arranca con un gato y termina al cerrar la última ventana de gato. |
 | [CatModel](Core/CatModel.cs) | Estado, decisiones y tiempo de simulación de una mascota. Recibe el entorno mediante `IDesktop`. |
 | [Movement](Core/Movement.cs), [Flight](Core/Flight.cs) y [ToyGame](Core/ToyGame.cs) | Movimiento y juego privados de cada gato. |
-| [Desktop](Windows/Desktop.cs) | Consulta monitores, cursor y superficies de ventanas externas. |
+| [Desktop](Windows/Desktop.cs) | Consulta monitores, cursor y ventanas en orden de superposición. [Surface](Core/Surface.cs) calcula los tramos visibles. |
 | [CatWindow](Windows/CatWindow.cs), [SpriteRenderer](Windows/SpriteRenderer.cs) y [FloatLayer](Windows/FloatLayer.cs) | Entrada, menús, animaciones y capas de juguetes y globos. |
 | [Checks](Tests/Checks.cs) | Simula un escritorio y dos gatos independientes. Comprueba también el dibujo de los sprites. |
 

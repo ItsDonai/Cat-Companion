@@ -6,7 +6,7 @@ interface IDesktop {
     Rectangle WorkArea(Rectangle bounds);
     Rectangle MonitorBounds(Rectangle area);
     Point Pointer { get; }
-    List<Rectangle> Surfaces(Rectangle area, int width, int height);
+    IList<Surface> Windows();
 }
 
 enum Activity { Walk, Sit, Nap, Jump, Fall, Land, Prepare, Climb }
@@ -21,7 +21,8 @@ sealed class CatModel {
     internal long started, nextExplore, until;
     internal long Time { get; private set; }
     internal double pos;
-    internal Rectangle area, platform;
+    internal Rectangle area;
+    internal Surface platform;
     internal string message;
     internal bool paused, explore = true;
     internal int Width { get { return 20 * scale; } }
@@ -42,7 +43,33 @@ sealed class CatModel {
         Begin(Activity.Walk);
     }
 
-    internal List<Rectangle> Surfaces() { return desktop.Surfaces(area, Width, Height); }
+    internal List<Surface> Surfaces() {
+        return Surface.Visible(desktop.Windows(),area,Width,Height);
+    }
+
+    void FollowWindow() {
+        var windows = desktop.Windows();
+        foreach (var window in windows) {
+            if (window.Id != platform.Id) continue;
+            double x = pos + window.Frame.Left - platform.Frame.Left;
+            int y = window.Frame.Top;
+            Rectangle work = area;
+            var proposed = new Rectangle((int)Math.Round(x),y-Height,Width,Height);
+            if (!area.Contains(proposed)) work = desktop.WorkArea(proposed);
+            foreach (var edge in Surface.Visible(windows,work,Width,Height)) {
+                if (edge.Id != platform.Id || !edge.Supports(x,Width)) continue;
+                bool moved = x != pos || ground != y;
+                area = work;
+                platform = edge;
+                pos = x;
+                ground = y;
+                if (moved && state == Activity.Prepare) motion.Replan();
+                return;
+            }
+            break;
+        }
+        motion.Fall();
+    }
     internal void ResumeWalk() { paused = false; }
     internal void Pause(bool value) {
         if (paused == value) return;
@@ -64,7 +91,7 @@ sealed class CatModel {
             ResetPlay();
             Begin(Activity.Sit);
         }
-        platform = Rectangle.Empty;
+        platform = Surface.Empty;
         area = work;
         pos = location.X;
         ground = location.Y + Height;
@@ -104,12 +131,11 @@ sealed class CatModel {
             check=now+250;
             Rectangle work=desktop.WorkArea(Bounds);
             if(work!=area) {
-                area=work; ResetPlay(); platform=Rectangle.Empty; ground=area.Bottom;
+                area=work; ResetPlay(); platform=Surface.Empty; ground=area.Bottom;
                 Place(); Begin(Activity.Sit);
             }
-            if(!platform.IsEmpty && !motion.approaching && (state==Activity.Sit || state==Activity.Walk || state==Activity.Nap || state==Activity.Prepare || state==Activity.Land)
-               && !Surfaces().Contains(platform)) motion.Fall();
         }
+        if (!platform.IsEmpty) FollowWindow();
         if(!paused && !motion.Busy && platform.IsEmpty && ground<area.Bottom) motion.Fall();
         if(game.toy!=Toy.None) game.Chase(now,dt);
         if(motion.Busy)

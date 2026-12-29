@@ -14,6 +14,7 @@ sealed class CatSession : ApplicationContext {
         timer.Tick += delegate {
             int elapsed = (int)Math.Min(100, clock.ElapsedMilliseconds);
             clock.Restart();
+            desktop.BeginFrame();
             foreach (CatWindow window in windows) window.Tick(elapsed);
         };
         clock.Start();

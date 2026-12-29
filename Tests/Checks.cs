@@ -9,13 +9,67 @@ static class Checks {
         public Point Pointer { get; set; }
         public Rectangle WorkArea(Rectangle r) { return area; }
         public Rectangle MonitorBounds(Rectangle r) { return new Rectangle(0,0,3440,1440); }
-        public List<Rectangle> Surfaces(Rectangle r,int width,int height) {
-            return new List<Rectangle>(windows);
+        internal readonly List<Surface> overlays = new List<Surface>();
+        public IList<Surface> Windows() {
+            var result = new List<Surface>(overlays);
+            for (int i=0; i<windows.Count; i++) result.Add(new Surface(new IntPtr(i+1),windows[i]));
+            return result;
         }
     }
 
     static void Check(bool ok, string name) {
         if (!ok) throw new InvalidOperationException(name);
+    }
+
+    static void MovingWindows() {
+        var desk = new TestDesktop();
+        var cat = new CatModel(desk,desk.area,4);
+        cat.explore = false;
+        desk.windows.Add(new Rectangle(200,600,1000,500));
+        cat.Drag(new Point(500,250),desk.area);
+        cat.motion.Fall();
+        for (int i=0;i<40;i++) cat.Advance(25);
+        Check(cat.platform.Id==new IntPtr(1),"Attach to window");
+        cat.Pause(true);
+        for (int i=1;i<=20;i++) {
+            desk.windows[0] = new Rectangle(200+5*i,600-4*i,1000,500);
+            cat.Advance(25);
+            Check(cat.pos==500+5*i && cat.ground==600-4*i,"Follow paused window");
+        }
+        // Small foreground windows cannot support a cat, but still obscure its floor.
+        desk.overlays.Add(new Surface(new IntPtr(10),new Rectangle(450,505,30,30)));
+        desk.overlays.Add(new Surface(new IntPtr(11),new Rectangle(850,480,50,70)));
+        cat.Advance(25);
+        Check(cat.pos==600 && cat.platform.Left==480 && cat.platform.Right==850,"Split without drift");
+        desk.windows[0] = new Rectangle(310,520,800,500);
+        cat.Advance(25);
+        Check(cat.pos==610 && cat.platform.Left==480,"Use full frame as origin");
+        cat.Pause(false);
+        cat.Advance(25);
+        Check(cat.pos>610 && cat.pos<615,"Walk on moving window");
+        desk.overlays.Clear();
+        cat.Begin(Activity.Nap);
+        double previous = cat.pos;
+        desk.windows[0] = new Rectangle(360,510,800,500);
+        cat.Advance(25);
+        Check(cat.state==Activity.Nap && cat.pos==previous+50 && cat.ground==510,"Carry sleeping cat");
+        desk.overlays.Add(new Surface(new IntPtr(12),new Rectangle(690,490,18,40)));
+        cat.Advance(25);
+        Check(cat.state==Activity.Fall && cat.platform.IsEmpty,"Occluded feet");
+        desk.overlays.Clear();
+        desk.windows.Clear();
+        for (int i=0;i<50;i++) cat.Advance(25);
+        Check(cat.ground==desk.area.Bottom,"No phantom ledge");
+
+        var back = new Surface(new IntPtr(20),new Rectangle(100,600,800,500));
+        var front = new Surface(new IntPtr(21),back.Frame);
+        var stack = new List<Surface>{front,back};
+        var edges = Surface.Visible(stack,desk.area,100,100);
+        Check(edges.Count==1 && edges[0].Id==front.Id,"Respect z-order");
+        stack.Reverse();
+        Check(Surface.Visible(stack,desk.area,100,100)[0].Id==back.Id,"Reordered windows");
+        stack.Insert(0,new Surface(new IntPtr(22),desk.area));
+        Check(Surface.Visible(stack,desk.area,100,100).Count==0,"Maximized foreground");
     }
 
     static void Physics() {
@@ -45,7 +99,7 @@ static class Checks {
         cat.Advance(100);
         Check(y>200 && cat.ground-y>y-200,"Gravity");
         for (int i=0;i<10;i++) cat.Advance(100);
-        Check(cat.ground==700 && cat.platform==desk.windows[1],"First ledge below");
+        Check(cat.ground==700 && cat.platform.Frame==desk.windows[1],"First ledge below");
         desk.windows.RemoveAt(1);
         for(int i=0;i<12;i++) cat.Advance(100);
         Check(cat.ground==1050,"Fall to lower window");
@@ -61,7 +115,7 @@ static class Checks {
 
         foreach (int scale in new[]{3,5,8}) {
             cat.ResizeCat(scale);
-            cat.motion.Leap(cat.pos,cat.ground,Rectangle.Empty);
+            cat.motion.Leap(cat.pos,cat.ground,Surface.Empty);
             for(int i=0;i<60;i++) {
                 cat.Advance(25);
                 Check(desk.area.Contains(cat.Bounds),"Jump bounds");
@@ -71,6 +125,7 @@ static class Checks {
     }
 
     internal static void Run() {
+        MovingWindows();
         Physics();
         var desk = new TestDesktop();
         var first = new CatModel(desk,desk.area,1);
@@ -94,7 +149,7 @@ static class Checks {
         desk.windows.Add(new Rectangle(2700,1200,450,200));
         first.motion.Explore(false);
         for(int i=0;i<80;i++) first.Advance(25);
-        Check(first.ground==1200 && first.platform==desk.windows[1],"Platform");
+        Check(first.ground==1200 && first.platform.Frame==desk.windows[1],"Platform");
         desk.windows.Clear();
         for(int i=0;i<120;i++) first.Advance(25);
         Check(first.ground==1440 && first.platform.IsEmpty,"Lost platform");
@@ -135,7 +190,7 @@ static class Checks {
             second.Tick(25);
             second.Close();
             Check(System.Windows.Forms.Application.OpenForms.Count == 1, "Close one cat");
-            new Desktop().Surfaces(desk.area,100,100);
+            new Desktop().Windows();
         }
         Check(System.Windows.Forms.Application.OpenForms.Count == 0, "Session cleanup");
     }

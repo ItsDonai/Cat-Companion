@@ -34,7 +34,7 @@ animaciones de escalada todavía necesitan ajustes.
 - [x] Agacharse, calcular el alcance, saltar y ajustar la recuperación al aterrizar.
 - [x] Caer por gravedad al soltar al gato o perder la superficie de apoyo.
 - [ ] Asomarse al borde antes de saltar.
-- [ ] Distinguir los tramos visibles de ventanas superpuestas. Seguir la
+- [x] Distinguir los tramos visibles de ventanas superpuestas. Seguir la
   plataforma si se mueve y caer si desaparece, se minimiza o se cierra.
 - [ ] Trepar por bordes y respetar la barra de tareas en los cuatro lados.
   Probar monitores ultrawide, varios monitores y escalas de pantalla distintas.

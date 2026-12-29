@@ -5,9 +5,9 @@ using System.Drawing;
 sealed class Flight {
     readonly double x, y, gravity, launch;
     internal readonly double endX, endY, seconds;
-    internal readonly Rectangle target;
+    internal readonly Surface target;
 
-    Flight(CatModel cat, double toX, int toY, Rectangle surface, bool falling) {
+    Flight(CatModel cat, double toX, int toY, Surface surface, bool falling) {
         x = cat.pos;
         y = cat.ground;
         endX = toX;
@@ -20,13 +20,13 @@ sealed class Flight {
         seconds = (launch + Math.Sqrt(2 * gravity * Math.Max(0,rise + endY-y))) / gravity;
     }
 
-    internal static Flight Jump(CatModel cat, double x, int y, Rectangle surface) {
+    internal static Flight Jump(CatModel cat, double x, int y, Surface surface) {
         return new Flight(cat, Math.Max(cat.area.Left,Math.Min(cat.area.Right-cat.Width,x)),
             cat.Limit(y,cat.area.Top+cat.Height,cat.area.Bottom),surface,false);
     }
 
     internal static Flight Drop(CatModel cat) {
-        Rectangle support = Rectangle.Empty;
+        Surface support = Surface.Empty;
         int floor = cat.area.Bottom;
         foreach (var r in cat.Surfaces()) {
             if (r.Top >= cat.ground && r.Top < floor && cat.pos >= r.Left && cat.pos+cat.Width <= r.Right) {
