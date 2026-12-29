@@ -4,14 +4,14 @@ Un gato de pixel art que pasea por el escritorio de Windows. Se echa a dormir,
 persigue el láser y trepa por los bordes de las ventanas. Puedes dejarlo explorar
 por su cuenta o pausar el paseo mientras trabajas.
 
-**Versión 0.2 experimental** · C# y Windows Forms · Windows de 64 bits
+**Versión 0.3 en desarrollo** · C# y Windows Forms · Windows de 64 bits
 
 Consulta la [hoja de ruta](ROADMAP.md) para conocer los próximos hitos,
 las cuatro personalidades y la propuesta de estilo pixel art.
 
 ## Jugar con el gato
 
-Si ya tienes `CatCompany-0.2.exe`, ábrelo con doble clic. El ejecutable lleva
+Si ya tienes `CatCompany-0.3-dev.exe`, ábrelo con doble clic. El ejecutable lleva
 los gráficos integrados. Para cerrarlo, haz clic derecho sobre el gato y elige **Salir**.
 
 | Acción | Cómo hacerlo |
@@ -45,11 +45,11 @@ El script usa `%WINDIR%\Microsoft.NET\Framework64\v4.0.30319\csc.exe`.
 2. Crea la carpeta `sprites` junto a `compilar.cmd`. Descarga
    [la hoja de Elthen](https://elthen.itch.io/2d-pixel-art-cat-sprites)
    y guárdala como `sprites\Cat Sprite Sheet.png`. Git ignora esta carpeta.
-3. Cierra la versión 0.2 si está abierta y ejecuta lo siguiente desde la raíz del proyecto.
+3. Cierra la versión de desarrollo si está abierta y ejecuta lo siguiente desde la raíz del proyecto.
 
    ```powershell
    .\compilar.cmd
-   .\CatCompany-0.2.exe
+   .\CatCompany-0.3-dev.exe
    ```
 
 ### Pruebas
@@ -57,7 +57,7 @@ El script usa `%WINDIR%\Microsoft.NET\Framework64\v4.0.30319\csc.exe`.
 Ejecuta las pruebas internas en una sesión gráfica de Windows.
 
 ```powershell
-$p = Start-Process .\CatCompany-0.2.exe -ArgumentList '--test' -Wait -PassThru
+$p = Start-Process .\CatCompany-0.3-dev.exe -ArgumentList '--test' -Wait -PassThru
 $p.ExitCode
 ```
 
@@ -67,9 +67,22 @@ manualmente con ventanas reales si modificas el movimiento.
 
 ## Contribuir
 
-La ventana y las animaciones están en [CatCompany.cs](CatCompany.cs).
-[Juegos.cs](Juegos.cs) gestiona los objetos y globos, y
-[Movimiento.cs](Movimiento.cs) detecta superficies y calcula trayectorias.
+### Arquitectura
+
+[CatCompany.cs](CatCompany.cs) inicia la aplicación o las pruebas.
+
+| Módulo | Responsabilidad |
+| --- | --- |
+| [CatSession](Windows/CatSession.cs) | Un reloj y un escritorio compartidos. La sesión arranca con un gato y termina al cerrar la última ventana de gato. |
+| [CatModel](Core/CatModel.cs) | Estado, decisiones y tiempo de simulación de una mascota. Recibe el entorno mediante `IDesktop`. |
+| [Movement](Core/Movement.cs) y [ToyGame](Core/ToyGame.cs) | Movimiento y juego privados de cada gato. |
+| [Desktop](Windows/Desktop.cs) | Consulta monitores, cursor y superficies de ventanas externas. |
+| [CatWindow](Windows/CatWindow.cs), [SpriteRenderer](Windows/SpriteRenderer.cs) y [FloatLayer](Windows/FloatLayer.cs) | Entrada, menús, animaciones y capas de juguetes y globos. |
+| [Checks](Tests/Checks.cs) | Simula un escritorio y dos gatos independientes. Comprueba también el dibujo de los sprites. |
+
+El núcleo usa coordenadas de pantalla. La posición horizontal indica el borde
+izquierdo y la vertical corresponde al suelo bajo las patas. Mantén las llamadas
+a Windows Forms y a las API nativas fuera de `Core/`.
 Al proponer cambios, indica cómo los probaste y evita incluir binarios o sprites.
 
 ## Licencias

@@ -4,7 +4,7 @@ Queremos que cada gato tenga costumbres reconocibles. Al soltar un ovillo,
 uno podría darle un toque y seguir paseando, otro salir corriendo detrás
 de él y un tercero observarlo desde la puerta de su casita.
 
-**Estado actual:** v0.2 experimental. El próximo hito es la v0.3. Las versiones
+**Estado actual:** v0.2 experimental. La v0.3 está en desarrollo. Las versiones
 siguientes indican el orden previsto de trabajo, sin fechas comprometidas.
 
 ## Principios
@@ -28,7 +28,7 @@ animaciones de escalada todavía necesitan ajustes.
 
 ## v0.3 · Movimiento y entorno
 
-- [ ] Separar movimiento, detección de ventanas, animación y decisiones.
+- [x] Separar movimiento, detección de ventanas, animación y decisiones.
   Mantener la posición y el estado de cada gato independientes desde esta etapa.
 - [ ] Caminar, trotar y correr con aceleración y frenado. Asomarse al borde,
   agacharse, calcular el alcance, saltar y aterrizar según la altura.

@@ -1,0 +1,131 @@
+using System;
+using System.Drawing;
+using System.Collections.Generic;
+
+interface IDesktop {
+    Rectangle WorkArea(Rectangle bounds);
+    Rectangle MonitorBounds(Rectangle area);
+    Point Pointer { get; }
+    List<Rectangle> Surfaces(Rectangle area, int width, int height);
+}
+
+enum Activity { Walk, Sit, Nap, Jump, Prepare, Climb }
+
+sealed class CatModel {
+    internal readonly IDesktop desktop;
+    internal readonly Random random;
+    internal readonly Movement motion;
+    internal readonly ToyGame game;
+    internal Activity state;
+    internal int scale = 5, direction = 1, duration, ground;
+    internal long started, nextExplore, until;
+    internal long Time { get; private set; }
+    internal double pos;
+    internal Rectangle area, platform;
+    internal string message;
+    internal bool paused, explore = true;
+    internal int Width { get { return 20 * scale; } }
+    internal int Height { get { return Width; } }
+    internal Rectangle Bounds {
+        get { return new Rectangle((int)Math.Round(pos), ground - Height, Width, Height); }
+    }
+
+    internal CatModel(IDesktop desktop, Rectangle area, int seed) {
+        this.desktop = desktop;
+        random = new Random(seed);
+        motion = new Movement(this);
+        game = new ToyGame(this);
+        this.area = area;
+        pos = area.Left + area.Width / 3;
+        ground = area.Bottom;
+        ResizeCat(scale);
+        Begin(Activity.Walk);
+    }
+
+    internal List<Rectangle> Surfaces() { return desktop.Surfaces(area, Width, Height); }
+    internal void ResumeWalk() { paused = false; }
+    internal void Pause(bool value) {
+        if (paused == value) return;
+        ResetPlay();
+        paused = value;
+        Begin(paused ? Activity.Sit : Activity.Walk);
+    }
+    internal void ResetPlay() {
+        game.Clear();
+        motion.approaching = false;
+        nextExplore = Time + random.Next(18000,33000);
+    }
+    internal void Say(string text) {
+        message = text;
+        until = Time + 2400;
+    }
+    internal void Drag(Point location, Rectangle work) {
+        if(game.toy!=Toy.None || state!=Activity.Sit || motion.approaching) {
+            ResetPlay();
+            Begin(Activity.Sit);
+        }
+        platform = Rectangle.Empty;
+        area = work;
+        pos = location.X;
+        ground = location.Y + Height;
+        Place();
+    }
+    internal int Limit(double v,int low,int high) {
+        return Math.Max(low,Math.Min(high,(int)Math.Round(v)));
+    }
+    internal void ResizeCat(int size) {
+        ResetPlay(); Begin(Activity.Sit); scale = size;
+        Place();
+    }
+
+    internal void Place() {
+        pos = Math.Max(area.Left, Math.Min(area.Right - Width, pos));
+        ground = Math.Max(area.Top + Height, Math.Min(area.Bottom, ground));
+    }
+
+    internal void Begin(Activity next) {
+        state = next;
+        started = Time;
+        switch (state) {
+            case Activity.Walk: duration = random.Next(4000,11000); break;
+            case Activity.Nap: duration = random.Next(6000,12000); break;
+            case Activity.Jump: duration = 630; break;
+            default: duration = random.Next(2000,5000); break;
+        }
+    }
+
+    long check;
+    internal void Advance(int milliseconds) {
+        Time += milliseconds;
+        long now = Time;
+        double dt = Math.Min(milliseconds,100)/1000.0;
+        if(now>check) {
+            check=now+850;
+            Rectangle work=desktop.WorkArea(Bounds);
+            if(work!=area) {
+                area=work; ResetPlay(); platform=Rectangle.Empty; ground=area.Bottom;
+                Place(); Begin(Activity.Sit);
+            }
+            if(!platform.IsEmpty && !motion.approaching && (state==Activity.Sit || state==Activity.Walk || state==Activity.Nap)
+               && !Surfaces().Contains(platform)) motion.Leap(pos,area.Bottom,Rectangle.Empty);
+        }
+        if(game.toy!=Toy.None) game.Chase(now,dt);
+        if(motion.approaching || state==Activity.Prepare || state==Activity.Jump || state==Activity.Climb)
+            motion.Travel(dt,now-started);
+        else if(game.toy==Toy.None && !paused) {
+            if(explore && now>=nextExplore) {
+                if(ground!=area.Bottom && random.Next(2)==0) motion.Down();
+                else if(random.Next(3)==0) motion.Edge();
+                else motion.Explore(random.Next(2)==0);
+            } else if(now-started>=duration) {
+                if(state==Activity.Walk) Begin(random.Next(3)==0 ? Activity.Nap : Activity.Sit);
+                else {
+                    if(random.Next(2)==0) direction*=-1;
+                    Begin(Activity.Walk);
+                }
+            } else if(state==Activity.Walk) {
+                motion.Walk(dt);
+            }
+        }
+    }
+}
