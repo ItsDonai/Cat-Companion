@@ -21,6 +21,72 @@ static class Checks {
         if (!ok) throw new InvalidOperationException(name);
     }
 
+    static void Routes() {
+        var desk = new TestDesktop();
+        var cat = new CatModel(desk,desk.area,5);
+        cat.explore = false;
+        desk.windows.Add(new Rectangle(1100,1200,300,180));
+        desk.windows.Add(new Rectangle(1500,950,300,180));
+        desk.windows.Add(new Rectangle(1900,700,300,180));
+        cat.navigation.Start(true);
+        int stops = 0, looks = cat.state==Activity.Peek ? 1 : 0;
+        for (int i=0;i<650 && cat.motion.Busy;i++) {
+            Activity previous = cat.state;
+            cat.Advance(25);
+            if (cat.state==Activity.Peek && previous!=Activity.Peek) {
+                looks++;
+                if (!cat.platform.IsEmpty) Check(cat.pos==cat.platform.Right-cat.Width,"Peek at edge");
+            }
+            if (cat.state==Activity.Land && previous!=Activity.Land) {
+                stops++;
+                Check(cat.platform.Id.ToInt32()==stops,"Visit in order");
+            }
+            Check(cat.state!=Activity.Climb,"Prefer reachable jumps");
+        }
+        Check(stops==3 && looks==3 && cat.ground==700 && !cat.navigation.Active,"Three-step route");
+
+        cat = new CatModel(desk,desk.area,6);
+        cat.navigation.Start(true);
+        for(int i=0;i<250 && !(cat.state==Activity.Peek && cat.ground==1200);i++) cat.Advance(25);
+        Check(cat.state==Activity.Peek && cat.ground==1200,"Inspect next leg");
+        desk.windows[1] = new Rectangle(1500,300,300,180);
+        for(int i=0;i<30;i++) cat.Advance(25);
+        for(int i=0;i<500 && cat.motion.Busy;i++) {
+            cat.Advance(25);
+            Check(cat.platform.Id!=new IntPtr(2),"Avoid missing intermediate step");
+        }
+        Check(cat.ground==700 && cat.platform.Id==new IntPtr(3),"Replan via climb");
+        cat = new CatModel(desk,desk.area,8);
+        desk.windows[1] = new Rectangle(1500,950,300,180);
+        cat.navigation.Start(true);
+        desk.windows.RemoveAt(2);
+        for(int i=0;i<30;i++) cat.Advance(25);
+        Check(!cat.motion.Busy && cat.ground==1440,"Lost destination");
+
+        desk.windows.Clear();
+        desk.windows.Add(new Rectangle(1300,500,400,400));
+        cat = new CatModel(desk,desk.area,7);
+        cat.navigation.Start(true);
+        bool peeked=false, climbed=false;
+        for(int i=0;i<600 && cat.motion.Busy;i++) {
+            cat.Advance(25);
+            if(cat.state==Activity.Peek) peeked=true;
+            if(cat.state==Activity.Climb) {
+                Check(peeked,"Look before climbing");
+                climbed=true;
+            }
+        }
+        Check(climbed && cat.ground==500 && !cat.motion.Busy,"Climbing fallback");
+        cat.explore=true;
+        cat.direction=1;
+        cat.pos=cat.platform.Right-cat.Width;
+        cat.Begin(Activity.Walk);
+        cat.Advance(25);
+        Check(cat.state==Activity.Peek,"Autonomous edge inspection");
+        for(int i=0;i<25;i++) cat.Advance(25);
+        Check(cat.direction==-1 && cat.pos<cat.platform.Right-cat.Width,"Turn away from edge");
+    }
+
     static void MovingWindows() {
         var desk = new TestDesktop();
         var cat = new CatModel(desk,desk.area,4);
@@ -106,6 +172,7 @@ static class Checks {
 
         desk.windows.Add(new Rectangle(800,900,300,300));
         cat.motion.Explore(false);
+        for(int i=0;i<60 && cat.state!=Activity.Prepare;i++) cat.Advance(100);
         Check(cat.state==Activity.Prepare,"Crouch");
         for(int i=0;i<5;i++) cat.Advance(100);
         Check(cat.state==Activity.Jump && cat.ground<1050,"Takeoff");
@@ -125,6 +192,7 @@ static class Checks {
     }
 
     internal static void Run() {
+        Routes();
         MovingWindows();
         Physics();
         var desk = new TestDesktop();
@@ -149,6 +217,7 @@ static class Checks {
         desk.windows.Add(new Rectangle(2700,1200,450,200));
         first.motion.Explore(false);
         for(int i=0;i<80;i++) first.Advance(25);
+        for(int i=0;i<100 && first.motion.Busy;i++) first.Advance(25);
         Check(first.ground==1200 && first.platform.Frame==desk.windows[1],"Platform");
         desk.windows.Clear();
         for(int i=0;i<120;i++) first.Advance(25);

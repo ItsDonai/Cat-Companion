@@ -32,6 +32,7 @@ sealed class CatWindow : Form {
         menu.Items.Add("Dejar comida en 2 s",null,delegate{ cat.game.Play(Toy.Food); });
         menu.Items.Add("Terminar juego",null,delegate{ cat.ResetPlay(); cat.Begin(Activity.Sit); });
         menu.Items.Add(new ToolStripSeparator());
+        menu.Items.Add("Subir a la ventana más alta",null,delegate{ cat.navigation.Start(true); });
         menu.Items.Add("Saltar a otra ventana",null,delegate{ cat.motion.Explore(false); });
         menu.Items.Add("Trepar por una ventana",null,delegate{ cat.motion.Explore(true); });
         menu.Items.Add("Trepar por el escritorio",null,delegate{ cat.motion.Edge(); });

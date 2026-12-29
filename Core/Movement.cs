@@ -9,7 +9,7 @@ sealed class Movement {
     Flight flight;
     internal double Speed { get { return Math.Abs(speed); } }
     internal bool Busy {
-        get { return approaching || cat.state == Activity.Prepare || cat.state == Activity.Jump ||
+        get { return cat.navigation.Looking || approaching || cat.state == Activity.Prepare || cat.state == Activity.Jump ||
             cat.state == Activity.Fall || cat.state == Activity.Land || cat.state == Activity.Climb; }
     }
     internal void Stop() { speed = 0; }
@@ -19,6 +19,7 @@ sealed class Movement {
     bool afterLanding;
 
     internal void Cancel() {
+        cat.navigation.Cancel();
         approaching = afterLanding = false;
         Stop();
     }
@@ -42,7 +43,11 @@ sealed class Movement {
         Rectangle floor = cat.platform.IsEmpty ? cat.area : cat.platform.Segment;
         double edge = cat.direction > 0 ? floor.Right-cat.Width : floor.Left;
         MoveTowards(edge,17,dt);
-        if (cat.pos == edge) cat.direction *= -1;
+        if (cat.pos == edge) {
+            if (cat.explore && !cat.platform.IsEmpty)
+                cat.navigation.InspectEdge();
+            else cat.direction *= -1;
+        }
     }
 
     internal void Leap(double x,int y,Surface surface) {
@@ -57,12 +62,15 @@ sealed class Movement {
             flight = Flight.Jump(cat,cat.pos,cat.ground,cat.platform);
         else {
             flight = Flight.Jump(cat,flight.endX,(int)flight.endY,flight.target);
-            if (!flight.target.IsEmpty && !flight.Reachable(cat.scale)) cat.Begin(Activity.Sit);
+            if (!flight.target.IsEmpty && !flight.Reachable(cat.scale)) {
+                if (cat.navigation.Active) cat.navigation.Plan(false);
+                else cat.Begin(Activity.Sit);
+            }
         }
     }
 
     internal void Fall() {
-        approaching = false;
+        Cancel();
         cat.platform = Surface.Empty;
         flight = Flight.Drop(cat);
         cat.Begin(Activity.Fall);
@@ -85,29 +93,28 @@ sealed class Movement {
         cat.nextExplore = cat.Time+13000;
     }
 
-    double LandingX(Surface r) {
-        return Math.Max(r.Left, Math.Min(r.Right-cat.Width,cat.pos));
-    }
+
     internal void Down() {
         cat.ResetPlay(); cat.ResumeWalk();
         Leap(cat.pos+cat.direction*cat.Width*2,cat.area.Bottom,Surface.Empty);
     }
     internal void Explore(bool climbing) {
-        cat.ResetPlay(); cat.ResumeWalk();
-        var choices=cat.Surfaces();
-        choices.RemoveAll(r=>r.Top==cat.ground && cat.pos>=r.Left && cat.pos+cat.Width<=r.Right);
-        if (!climbing) choices.RemoveAll(r => !Flight.Jump(cat,LandingX(r),r.Top,r).Reachable(cat.scale));
-        if(choices.Count==0) {
-            cat.Begin(Activity.Sit); cat.Say("Fuera de alcance");
-            return;
-        }
-        Surface target=choices[cat.random.Next(choices.Count)];
-        if(!climbing) Leap(LandingX(target),target.Top,target);
-        else {
-            bool left=target.Left-cat.area.Left>=cat.Width;
-            if(!left && cat.area.Right-target.Right<cat.Width) { Edge(); return; }
-            Approach(left ? target.Left-cat.Width : target.Right,target.Top,target,left ? 1 : -1);
-        }
+        if (!climbing) { cat.navigation.Start(false); return; }
+        cat.ResetPlay();
+        cat.ResumeWalk();
+        var choices = cat.Surfaces();
+        choices.RemoveAll(r => r.Id == cat.platform.Id);
+        if (choices.Count == 0) { cat.Begin(Activity.Sit); return; }
+        ClimbWindow(choices[cat.random.Next(choices.Count)]);
+    }
+
+    internal void ClimbWindow(Surface target) {
+        bool left = target.Left == target.Frame.Left && target.Left-cat.area.Left >= cat.Width;
+        bool right = target.Right == target.Frame.Right && cat.area.Right-target.Right >= cat.Width;
+        if (!left && !right) { cat.Begin(Activity.Sit); return; }
+        if (right && (!left || Math.Abs(cat.pos-target.Right)<Math.Abs(cat.pos-target.Left+cat.Width)))
+            Approach(target.Right,target.Top,target,-1);
+        else Approach(target.Left-cat.Width,target.Top,target,1);
     }
     internal void Edge() {
         cat.ResetPlay(); cat.ResumeWalk();
@@ -129,7 +136,9 @@ sealed class Movement {
         cat.Begin(Activity.Walk);
     }
     internal void Travel(double dt,long elapsed) {
-        if(approaching) {
+        if (cat.navigation.Looking) {
+            cat.navigation.Tick(dt,elapsed);
+        } else if(approaching) {
             double delta=goalX-cat.pos;
             cat.direction=delta<0 ? -1 : 1;
             MoveTowards(goalX,55,dt);
@@ -151,6 +160,11 @@ sealed class Movement {
             }
         } else if(cat.state==Activity.Prepare) {
             if(elapsed>=320) {
+                if (cat.navigation.Active && !cat.Surfaces().Exists(r => r.Id==flight.target.Id &&
+                    r.Top==flight.endY && r.Supports(flight.endX,cat.Width))) {
+                    cat.navigation.Plan(false);
+                    return;
+                }
                 cat.Begin(Activity.Jump);
                 cat.duration = Math.Max(1,(int)Math.Ceiling(flight.seconds*1000));
                 cat.platform = Surface.Empty;
@@ -158,6 +172,7 @@ sealed class Movement {
         } else if(cat.state==Activity.Land) {
             if(elapsed>=cat.duration) {
                 if (afterLanding) StartApproach();
+                else if (cat.navigation.Active) cat.navigation.Plan(false);
                 else cat.Begin(Activity.Sit);
             }
         } else Fly(elapsed);

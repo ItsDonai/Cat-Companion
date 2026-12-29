@@ -9,11 +9,12 @@ interface IDesktop {
     IList<Surface> Windows();
 }
 
-enum Activity { Walk, Sit, Nap, Jump, Fall, Land, Prepare, Climb }
+enum Activity { Walk, Sit, Nap, Jump, Fall, Land, Peek, Prepare, Climb }
 
 sealed class CatModel {
     internal readonly IDesktop desktop;
     internal readonly Random random;
+    internal readonly Navigation navigation;
     internal readonly Movement motion;
     internal readonly ToyGame game;
     internal Activity state;
@@ -34,6 +35,7 @@ sealed class CatModel {
     internal CatModel(IDesktop desktop, Rectangle area, int seed) {
         this.desktop = desktop;
         random = new Random(seed);
+        navigation = new Navigation(this);
         motion = new Movement(this);
         game = new ToyGame(this);
         this.area = area;
@@ -144,7 +146,7 @@ sealed class CatModel {
             if(explore && now>=nextExplore) {
                 if(ground!=area.Bottom && random.Next(2)==0) motion.Down();
                 else if(random.Next(3)==0) motion.Edge();
-                else motion.Explore(random.Next(2)==0);
+                else navigation.Start(true);
             } else if(now-started>=duration) {
                 if(state==Activity.Walk) Begin(random.Next(3)==0 ? Activity.Nap : Activity.Sit);
                 else {

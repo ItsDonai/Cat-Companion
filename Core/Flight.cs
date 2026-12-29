@@ -7,9 +7,9 @@ sealed class Flight {
     internal readonly double endX, endY, seconds;
     internal readonly Surface target;
 
-    Flight(CatModel cat, double toX, int toY, Surface surface, bool falling) {
-        x = cat.pos;
-        y = cat.ground;
+    Flight(CatModel cat, double toX, int toY, Surface surface, bool falling, double startX, int startY) {
+        x = startX;
+        y = startY;
         endX = toX;
         endY = toY;
         target = surface;
@@ -22,7 +22,11 @@ sealed class Flight {
 
     internal static Flight Jump(CatModel cat, double x, int y, Surface surface) {
         return new Flight(cat, Math.Max(cat.area.Left,Math.Min(cat.area.Right-cat.Width,x)),
-            cat.Limit(y,cat.area.Top+cat.Height,cat.area.Bottom),surface,false);
+            cat.Limit(y,cat.area.Top+cat.Height,cat.area.Bottom),surface,false,cat.pos,cat.ground);
+    }
+
+    internal static bool CanJump(CatModel cat, double x, int y, double toX, Surface target) {
+        return new Flight(cat,toX,target.Top,target,false,x,y).Reachable(cat.scale);
     }
 
     internal static Flight Drop(CatModel cat) {
@@ -34,7 +38,7 @@ sealed class Flight {
                 floor = r.Top;
             }
         }
-        return new Flight(cat,cat.pos,floor,support,true);
+        return new Flight(cat,cat.pos,floor,support,true,cat.pos,cat.ground);
     }
 
     internal bool Reachable(int scale) {

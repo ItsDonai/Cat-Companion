@@ -12,6 +12,10 @@ static class SpriteRenderer {
             case Activity.Fall: row=8; frame=3; break;
             case Activity.Land: row=8; frame=4+Math.Min(2,elapsed*3/cat.duration); break;
             case Activity.Nap: row=6; frame=elapsed/350%4; break;
+            case Activity.Peek:
+                row=9; frame=Math.Min(3,elapsed/100);
+                target.Offset(cat.direction*Math.Min(2,elapsed/110)*cat.scale,0);
+                break;
             case Activity.Prepare: row=9; frame=Math.Min(3,elapsed/80); break;
             case Activity.Jump: row=8; frame=1+Math.Min(5,elapsed*6/cat.duration); break;
             default: row=0; frame=elapsed/260%4; break;

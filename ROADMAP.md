@@ -33,7 +33,8 @@ animaciones de escalada todavía necesitan ajustes.
 - [x] Caminar, trotar y correr con aceleración y frenado.
 - [x] Agacharse, calcular el alcance, saltar y ajustar la recuperación al aterrizar.
 - [x] Caer por gravedad al soltar al gato o perder la superficie de apoyo.
-- [ ] Asomarse al borde antes de saltar.
+- [x] Asomarse al borde y evaluar el siguiente salto durante la exploración.
+- [x] Planificar rutas entre ventanas y recurrir a la escalada si no hay ruta de saltos.
 - [x] Distinguir los tramos visibles de ventanas superpuestas. Seguir la
   plataforma si se mueve y caer si desaparece, se minimiza o se cierra.
 - [ ] Trepar por bordes y respetar la barra de tareas en los cuatro lados.

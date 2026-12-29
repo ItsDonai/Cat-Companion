@@ -20,11 +20,19 @@ los gráficos integrados. Para cerrarlo, haz clic derecho sobre el gato y elige 
 | Moverlo | Arrástralo con el botón izquierdo y suéltalo. |
 | Jugar con el láser | Haz clic derecho, selecciona **Láser** y mueve el cursor durante 15 segundos. |
 | Darle comida o un ovillo | Elige el objeto en el menú y mueve el cursor. A los dos segundos caerá hacia el suelo. |
+| Planificar una ruta | Elige **Subir a la ventana más alta** para buscar saltos intermedios y recurrir a la escalada si hace falta. |
 | Probar una trepada | Elige **Trepar por una ventana** o **Trepar por el escritorio**. |
 | Dejarlo quieto | Activa **Pausar paseo**. También puedes desactivar solo la exploración automática. |
 
-Para probar los saltos entre ventanas, abre dos ventanas sin maximizar y deja
-espacio libre sobre sus bordes superiores. El gato usa el área de trabajo que
+Para probar una ruta a tamaño 5×, coloca tres ventanas sin maximizar en
+escalera, con los bordes superiores a unos 240, 480 y 720 píxeles del suelo.
+Deja unos 100 píxeles de separación horizontal y evita tapar los bordes.
+El gato camina hasta el punto de salida, se asoma durante medio segundo
+y comprueba el siguiente salto. Si desaparece el destino, interrumpe la ruta.
+
+**Saltar a otra ventana** busca rutas de salto sin recurrir a la escalada.
+
+El gato usa el área de trabajo que
 Windows comunica para cada monitor, incluida la reserva de la barra de tareas vertical.
 
 El gato acelera y frena al desplazarse. Antes de saltar comprueba si puede
@@ -84,6 +92,7 @@ manualmente con ventanas reales si modificas el movimiento.
 | --- | --- |
 | [CatSession](Windows/CatSession.cs) | Un reloj y un escritorio compartidos. La sesión arranca con un gato y termina al cerrar la última ventana de gato. |
 | [CatModel](Core/CatModel.cs) | Estado, decisiones y tiempo de simulación de una mascota. Recibe el entorno mediante `IDesktop`. |
+| [Navigation](Core/Navigation.cs) | Busca la ruta con menos saltos por los tramos visibles y vuelve a evaluarla en cada parada. |
 | [Movement](Core/Movement.cs), [Flight](Core/Flight.cs) y [ToyGame](Core/ToyGame.cs) | Movimiento y juego privados de cada gato. |
 | [Desktop](Windows/Desktop.cs) | Consulta monitores, cursor y ventanas en orden de superposición. [Surface](Core/Surface.cs) calcula los tramos visibles. |
 | [CatWindow](Windows/CatWindow.cs), [SpriteRenderer](Windows/SpriteRenderer.cs) y [FloatLayer](Windows/FloatLayer.cs) | Entrada, menús, animaciones y capas de juguetes y globos. |
