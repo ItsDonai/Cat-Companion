@@ -145,7 +145,7 @@ sealed class CatWindow : Form {
             cat.ResetPlay();
             cat.Say(cat.state==Activity.Nap ? "¡Estaba durmiendo!" : "¡Qué felicidad! ♥");
             cat.motion.Leap(cat.pos,cat.ground,cat.platform);
-        } else if(!cat.paused) cat.motion.Leap(cat.pos,cat.area.Bottom,Rectangle.Empty);
+        } else if(!cat.paused) cat.motion.Fall();
     }
 
 }

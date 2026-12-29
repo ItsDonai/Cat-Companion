@@ -18,7 +18,60 @@ static class Checks {
         if (!ok) throw new InvalidOperationException(name);
     }
 
+    static void Physics() {
+        var desk = new TestDesktop();
+        var cat = new CatModel(desk,desk.area,3);
+        cat.explore = false;
+        cat.Advance(25);
+        double initial = cat.motion.Speed;
+        cat.Advance(25);
+        Check(initial > 0 && initial < cat.motion.Speed,"Acceleration");
+        double stop = cat.pos+250;
+        bool braking = false;
+        for (int i=0;i<80;i++) {
+            double previous = cat.motion.Speed;
+            cat.motion.MoveTowards(stop,55,.025);
+            if (cat.motion.Speed>0 && cat.motion.Speed<previous) braking=true;
+            Check(cat.pos<=stop,"Overshoot");
+        }
+        Check(braking && cat.pos==stop && cat.motion.Speed==0,"Braking");
+
+        cat.Drag(new Point(500,100),desk.area);
+        desk.windows.Add(new Rectangle(250,1050,800,300));
+        desk.windows.Add(new Rectangle(300,700,500,200));
+        cat.motion.Fall();
+        cat.Advance(100);
+        int y = cat.ground;
+        cat.Advance(100);
+        Check(y>200 && cat.ground-y>y-200,"Gravity");
+        for (int i=0;i<10;i++) cat.Advance(100);
+        Check(cat.ground==700 && cat.platform==desk.windows[1],"First ledge below");
+        desk.windows.RemoveAt(1);
+        for(int i=0;i<12;i++) cat.Advance(100);
+        Check(cat.ground==1050,"Fall to lower window");
+
+        desk.windows.Add(new Rectangle(800,900,300,300));
+        cat.motion.Explore(false);
+        Check(cat.state==Activity.Prepare,"Crouch");
+        for(int i=0;i<5;i++) cat.Advance(100);
+        Check(cat.state==Activity.Jump && cat.ground<1050,"Takeoff");
+        desk.windows.Clear();
+        for(int i=0;i<22;i++) cat.Advance(100);
+        Check(cat.ground==desk.area.Bottom && cat.platform.IsEmpty,"Target closed during jump");
+
+        foreach (int scale in new[]{3,5,8}) {
+            cat.ResizeCat(scale);
+            cat.motion.Leap(cat.pos,cat.ground,Rectangle.Empty);
+            for(int i=0;i<60;i++) {
+                cat.Advance(25);
+                Check(desk.area.Contains(cat.Bounds),"Jump bounds");
+            }
+            Check(!cat.motion.Busy && cat.ground==desk.area.Bottom,"Scaled landing");
+        }
+    }
+
     internal static void Run() {
+        Physics();
         var desk = new TestDesktop();
         var first = new CatModel(desk,desk.area,1);
         var other = new CatModel(desk,desk.area,2);
@@ -37,8 +90,11 @@ static class Checks {
 
         desk.windows.Add(new Rectangle(300,420,650,400));
         first.motion.Explore(false);
+        Check(!first.motion.Busy,"Reject impossible jump");
+        desk.windows.Add(new Rectangle(2700,1200,450,200));
+        first.motion.Explore(false);
         for(int i=0;i<80;i++) first.Advance(25);
-        Check(first.ground==420 && first.platform==desk.windows[0],"Platform");
+        Check(first.ground==1200 && first.platform==desk.windows[1],"Platform");
         desk.windows.Clear();
         for(int i=0;i<120;i++) first.Advance(25);
         Check(first.ground==1440 && first.platform.IsEmpty,"Lost platform");

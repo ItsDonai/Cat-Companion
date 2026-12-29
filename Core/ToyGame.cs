@@ -40,7 +40,7 @@ sealed class ToyGame {
                 vx*=Math.Exp(-2*dt);
             }
         }
-        if(cat.state==Activity.Jump || cat.state==Activity.Prepare) return;
+        if(cat.motion.Busy) return;
         if(now-release> (toy==Toy.Laser ? 15000 : 45000)) {
             cat.ResetPlay(); cat.Begin(Activity.Sit); cat.Say("¿Ya se acabó? :("); return;
         }
@@ -50,8 +50,8 @@ sealed class ToyGame {
         if(Math.Abs(dx)>cat.scale*6) {
             cat.direction=Math.Sign(dx);
             if(cat.state!=Activity.Walk) cat.Begin(Activity.Walk);
-            cat.pos+=cat.direction*Math.Min(Math.Abs(dx),dt*cat.scale*95);
-            cat.Place();
+            cat.motion.MoveTowards(tx-cat.Width/2,95,dt);
+
         } else if(toy==Toy.Laser) {
             if(now-cat.started>420 || cat.state==Activity.Walk) {
                 cat.motion.Leap(tx-cat.Width/2,cat.ground,Rectangle.Empty);

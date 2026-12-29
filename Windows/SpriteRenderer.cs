@@ -8,7 +8,9 @@ static class SpriteRenderer {
         int row, frame;
         switch (cat.state) {
             case Activity.Climb:
-            case Activity.Walk: row=4; frame=elapsed/(cat.game.toy==Toy.None && !cat.motion.approaching ? 100 : 60)%8; break;
+            case Activity.Walk: row=4; frame=elapsed/(cat.motion.Speed>cat.scale*30 || cat.state==Activity.Climb ? 60 : 100)%8; break;
+            case Activity.Fall: row=8; frame=3; break;
+            case Activity.Land: row=8; frame=4+Math.Min(2,elapsed*3/cat.duration); break;
             case Activity.Nap: row=6; frame=elapsed/350%4; break;
             case Activity.Prepare: row=9; frame=Math.Min(3,elapsed/80); break;
             case Activity.Jump: row=8; frame=1+Math.Min(5,elapsed*6/cat.duration); break;

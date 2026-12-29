@@ -30,8 +30,10 @@ animaciones de escalada todavía necesitan ajustes.
 
 - [x] Separar movimiento, detección de ventanas, animación y decisiones.
   Mantener la posición y el estado de cada gato independientes desde esta etapa.
-- [ ] Caminar, trotar y correr con aceleración y frenado. Asomarse al borde,
-  agacharse, calcular el alcance, saltar y aterrizar según la altura.
+- [x] Caminar, trotar y correr con aceleración y frenado.
+- [x] Agacharse, calcular el alcance, saltar y ajustar la recuperación al aterrizar.
+- [x] Caer por gravedad al soltar al gato o perder la superficie de apoyo.
+- [ ] Asomarse al borde antes de saltar.
 - [ ] Distinguir los tramos visibles de ventanas superpuestas. Seguir la
   plataforma si se mueve y caer si desaparece, se minimiza o se cierra.
 - [ ] Trepar por bordes y respetar la barra de tareas en los cuatro lados.

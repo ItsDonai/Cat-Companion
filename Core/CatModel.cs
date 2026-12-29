@@ -9,7 +9,7 @@ interface IDesktop {
     List<Rectangle> Surfaces(Rectangle area, int width, int height);
 }
 
-enum Activity { Walk, Sit, Nap, Jump, Prepare, Climb }
+enum Activity { Walk, Sit, Nap, Jump, Fall, Land, Prepare, Climb }
 
 sealed class CatModel {
     internal readonly IDesktop desktop;
@@ -52,7 +52,7 @@ sealed class CatModel {
     }
     internal void ResetPlay() {
         game.Clear();
-        motion.approaching = false;
+        motion.Cancel();
         nextExplore = Time + random.Next(18000,33000);
     }
     internal void Say(string text) {
@@ -84,6 +84,7 @@ sealed class CatModel {
     }
 
     internal void Begin(Activity next) {
+        if (next != Activity.Walk) motion.Stop();
         state = next;
         started = Time;
         switch (state) {
@@ -100,17 +101,18 @@ sealed class CatModel {
         long now = Time;
         double dt = Math.Min(milliseconds,100)/1000.0;
         if(now>check) {
-            check=now+850;
+            check=now+250;
             Rectangle work=desktop.WorkArea(Bounds);
             if(work!=area) {
                 area=work; ResetPlay(); platform=Rectangle.Empty; ground=area.Bottom;
                 Place(); Begin(Activity.Sit);
             }
-            if(!platform.IsEmpty && !motion.approaching && (state==Activity.Sit || state==Activity.Walk || state==Activity.Nap)
-               && !Surfaces().Contains(platform)) motion.Leap(pos,area.Bottom,Rectangle.Empty);
+            if(!platform.IsEmpty && !motion.approaching && (state==Activity.Sit || state==Activity.Walk || state==Activity.Nap || state==Activity.Prepare || state==Activity.Land)
+               && !Surfaces().Contains(platform)) motion.Fall();
         }
+        if(!paused && !motion.Busy && platform.IsEmpty && ground<area.Bottom) motion.Fall();
         if(game.toy!=Toy.None) game.Chase(now,dt);
-        if(motion.approaching || state==Activity.Prepare || state==Activity.Jump || state==Activity.Climb)
+        if(motion.Busy)
             motion.Travel(dt,now-started);
         else if(game.toy==Toy.None && !paused) {
             if(explore && now>=nextExplore) {
