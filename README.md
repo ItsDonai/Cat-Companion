@@ -6,6 +6,9 @@ por su cuenta o pausar el paseo mientras trabajas.
 
 **Versión 0.2 experimental** · C# y Windows Forms · Windows de 64 bits
 
+Consulta la [hoja de ruta](ROADMAP.md) para conocer los próximos hitos,
+las cuatro personalidades y la propuesta de estilo pixel art.
+
 ## Jugar con el gato
 
 Si ya tienes `CatCompany-0.2.exe`, ábrelo con doble clic. El ejecutable lleva
