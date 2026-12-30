@@ -4,14 +4,31 @@ Un gato de pixel art que pasea por el escritorio de Windows. Se echa a dormir,
 persigue el láser y trepa por los bordes de las ventanas. Puedes dejarlo explorar
 por su cuenta o pausar el paseo mientras trabajas.
 
-**Versión 0.3 en desarrollo** · C# y Windows Forms · Windows de 64 bits
+**Versión 0.4 en desarrollo** · C# y Windows Forms · Windows de 64 bits
 
 Consulta la [hoja de ruta](ROADMAP.md) para conocer los próximos hitos,
 las cuatro personalidades y la propuesta de estilo pixel art.
 
+## Personalizar a tu gato
+
+Haz clic derecho sobre el gato, abre **Perfil de Michi**, escribe un nombre
+de hasta 24 caracteres, elige la personalidad y pulsa **Guardar**. La primera
+opción del menú refleja el nombre y el perfil actuales.
+
+| Personalidad | Cómo reconocerla |
+| --- | --- |
+| Tranquilo | Camina despacio y da un solo toque suave al ovillo. |
+| Rebelde | Explora con frecuencia y a veces ignora el láser. |
+| Juguetón | Persigue el ovillo varias veces y propone juegos. |
+| Tímido | Se aleja de movimientos bruscos y espera hasta ocho segundos si el cursor sigue cerca del plato. |
+
+El nombre y la personalidad se guardan en `%LOCALAPPDATA%\CatCompany\profile.txt`.
+El hambre y la energía solo se calculan durante la sesión. Al comer se sacia y
+al dormir recupera energía. No necesita cuidados cuando la aplicación está cerrada.
+
 ## Jugar con el gato
 
-Si ya tienes `CatCompany-0.3-dev.exe`, ábrelo con doble clic. El ejecutable lleva
+Si ya tienes `CatCompany-0.4-dev.exe`, ábrelo con doble clic. El ejecutable lleva
 los gráficos integrados. Para cerrarlo, haz clic derecho sobre el gato y elige **Salir**.
 
 | Acción | Cómo hacerlo |
@@ -47,6 +64,23 @@ tramo visible. Si deja de caber donde está, cae a la siguiente superficie.
 
 La detección usa los rectángulos de Windows. Los huecos transparentes y las
 formas irregulares pueden contar como zonas cubiertas.
+### Escalada y pantallas
+
+**Trepar por una ventana** busca una esquina visible con un lateral libre.
+El gato salta para agarrarse al borde inferior si está a su alcance. Si una
+ventana queda demasiado alta, acércala al suelo. Durante el ascenso sigue
+el lateral en movimiento y se suelta si otra ventana le corta el paso.
+
+**Trepar por el escritorio** da prioridad a la barra vertical izquierda o
+derecha. Con una barra horizontal elige el lateral más cercano. El límite es
+el área de trabajo que informa Windows. Una barra con ocultación automática
+puede no reservar espacio.
+
+Arrastra al gato a otro monitor para cambiar de pantalla. También puede
+cruzar con la ventana que lo sostiene. Los tamaños 3×, 5× y 8× se ajustan
+al DPI de cada monitor y se redondean a píxeles enteros para mantener el
+pixel art nítido. Las rutas autónomas se calculan dentro del monitor actual.
+
 ## Compilar desde el código fuente
 
 Necesitas Windows de 64 bits con el compilador de .NET Framework 4.x.
@@ -66,7 +100,7 @@ El script usa `%WINDIR%\Microsoft.NET\Framework64\v4.0.30319\csc.exe`.
 
    ```powershell
    .\compilar.cmd
-   .\CatCompany-0.3-dev.exe
+   .\bin\CatCompany-0.4-dev.exe
    ```
 
 ### Pruebas
@@ -74,7 +108,7 @@ El script usa `%WINDIR%\Microsoft.NET\Framework64\v4.0.30319\csc.exe`.
 Ejecuta las pruebas internas en una sesión gráfica de Windows.
 
 ```powershell
-$p = Start-Process .\CatCompany-0.3-dev.exe -ArgumentList '--test' -Wait -PassThru
+$p = Start-Process .\bin\CatCompany-0.4-dev.exe -ArgumentList '--test' -Wait -PassThru
 $p.ExitCode
 ```
 

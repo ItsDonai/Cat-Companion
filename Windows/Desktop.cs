@@ -9,6 +9,18 @@ sealed class Desktop : IDesktop {
     public Rectangle MonitorBounds(Rectangle area) { return Screen.FromRectangle(area).Bounds; }
     public Point Pointer { get { return Cursor.Position; } }
 
+    [DllImport("user32.dll")] static extern IntPtr MonitorFromPoint(Point point, uint flags);
+    [DllImport("shcore.dll")] static extern int GetDpiForMonitor(IntPtr monitor, int type, out uint x, out uint y);
+    public int Dpi(Rectangle area) {
+        var center = new Point(area.Left+area.Width/2,area.Top+area.Height/2);
+        uint x,y;
+        try {
+            if (GetDpiForMonitor(MonitorFromPoint(center,2),0,out x,out y)==0 && x>0) return (int)x;
+        } catch (DllNotFoundException) { }
+          catch (EntryPointNotFoundException) { }
+        return 96;
+    }
+
     delegate bool Visit(IntPtr h,IntPtr data);
     [DllImport("user32.dll")] static extern bool EnumWindows(Visit visit,IntPtr data);
     [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);

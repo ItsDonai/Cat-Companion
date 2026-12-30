@@ -10,7 +10,7 @@ sealed class CatSession : ApplicationContext {
     readonly Stopwatch clock = new Stopwatch();
 
     internal CatSession() {
-        AddCat();
+        AddCat(ProfileStore.Local());
         timer.Tick += delegate {
             int elapsed = (int)Math.Min(100, clock.ElapsedMilliseconds);
             clock.Restart();
@@ -21,9 +21,10 @@ sealed class CatSession : ApplicationContext {
         timer.Start();
     }
 
-    internal CatWindow AddCat() {
+    internal CatWindow AddCat(ProfileStore store = null) {
         var model = new CatModel(desktop, Screen.PrimaryScreen.WorkingArea, Guid.NewGuid().GetHashCode());
-        var window = new CatWindow(model);
+        if (store!=null) model.SetProfile(store.Load());
+        var window = new CatWindow(model,store);
         windows.Add(window);
         window.FormClosed += delegate {
             windows.Remove(window);

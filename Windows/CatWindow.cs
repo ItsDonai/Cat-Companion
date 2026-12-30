@@ -9,16 +9,18 @@ sealed class CatWindow : Form {
     readonly Bitmap sheet;
     readonly ContextMenuStrip menu = new ContextMenuStrip();
     Point grab, origin;
+    int grabSize;
     bool dragging, moved;
     ToolStripMenuItem pause;
     readonly FloatLayer item = new FloatLayer(), bubble = new FloatLayer();
 
     protected override bool ShowWithoutActivation { get { return true; } }
 
-    internal CatWindow(CatModel cat) {
+    internal CatWindow(CatModel cat, ProfileStore store = null) {
         this.cat = cat;
         using (var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("cat.png"))
         using (var source = new Bitmap(stream)) sheet = new Bitmap(source);
+        AutoScaleMode = AutoScaleMode.None;
         FormBorderStyle = FormBorderStyle.None;
         StartPosition = FormStartPosition.Manual;
         ShowInTaskbar = false;
@@ -27,6 +29,23 @@ sealed class CatWindow : Form {
         Text = "CatCompany";
         Bounds = cat.Bounds;
         Setup();
+        var edit = new ToolStripMenuItem();
+        Action refreshName = delegate {
+            Text = "CatCompany · " + cat.profile.Name;
+            edit.Text = "Perfil de " + cat.profile.Name.Replace("&","&&") + " · " +
+                CatProfile.Labels[(int)cat.profile.Kind] + "…";
+        };
+        refreshName();
+        edit.Click += delegate {
+            using (var dialog = new ProfileDialog(cat.profile,store)) {
+                if (dialog.ShowDialog(this)!=DialogResult.OK) return;
+                cat.SetProfile(dialog.Result);
+                refreshName();
+                cat.Say("¡Miau!");
+            }
+        };
+        menu.Items.Add(edit);
+        menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add("Láser (15 s)",null,delegate{ cat.game.Play(Toy.Laser); });
         menu.Items.Add("Soltar ovillo en 2 s",null,delegate{ cat.game.Play(Toy.Yarn); });
         menu.Items.Add("Dejar comida en 2 s",null,delegate{ cat.game.Play(Toy.Food); });
@@ -56,7 +75,7 @@ sealed class CatWindow : Form {
     }
 
     internal void Tick(int milliseconds) {
-        if (!dragging && !menu.Visible) cat.Advance(milliseconds);
+        if (Enabled && !dragging && !menu.Visible) cat.Advance(milliseconds);
         RefreshView();
     }
     protected override void Dispose(bool disposing) {
@@ -123,6 +142,7 @@ sealed class CatWindow : Form {
         base.OnMouseDown(e);
         if (e.Button != MouseButtons.Left) return;
         grab = e.Location;
+        grabSize = cat.Width;
         origin = Cursor.Position;
         dragging = Capture = true;
         moved = false;
@@ -134,7 +154,9 @@ sealed class CatWindow : Form {
         Point p = Cursor.Position;
         moved |= Math.Abs(p.X-origin.X)+Math.Abs(p.Y-origin.Y)>4;
         if (!moved) return;
-        cat.Drag(new Point(p.X-grab.X,p.Y-grab.Y), Screen.FromPoint(p).WorkingArea);
+        Rectangle work = Screen.FromPoint(p).WorkingArea;
+        int size = work==cat.area ? cat.Width : cat.ScaleFor(work)*20;
+        cat.Drag(new Point(p.X-grab.X*size/grabSize,p.Y-grab.Y*size/grabSize),work);
         RefreshView();
     }
 

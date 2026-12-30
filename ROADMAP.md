@@ -4,7 +4,7 @@ Queremos que cada gato tenga costumbres reconocibles. Al soltar un ovillo,
 uno podría darle un toque y seguir paseando, otro salir corriendo detrás
 de él y un tercero observarlo desde la puerta de su casita.
 
-**Estado actual:** v0.2 experimental. La v0.3 está en desarrollo. Las versiones
+**Estado actual:** v0.4 en desarrollo. Queda pendiente la prueba física multimonitor de la v0.3. Las versiones
 siguientes indican el orden previsto de trabajo, sin fechas comprometidas.
 
 ## Principios
@@ -37,8 +37,10 @@ animaciones de escalada todavía necesitan ajustes.
 - [x] Planificar rutas entre ventanas y recurrir a la escalada si no hay ruta de saltos.
 - [x] Distinguir los tramos visibles de ventanas superpuestas. Seguir la
   plataforma si se mueve y caer si desaparece, se minimiza o se cierra.
-- [ ] Trepar por bordes y respetar la barra de tareas en los cuatro lados.
-  Probar monitores ultrawide, varios monitores y escalas de pantalla distintas.
+- [x] Trepar por laterales visibles, seguir ventanas móviles y respetar el área de trabajo.
+- [x] Comprobar la barra vertical derecha en ultrawide y simular las cuatro posiciones,
+  monitores con coordenadas negativas y escalas del 100 %, 125 %, 150 % y 200 %.
+- [ ] Validar visualmente el cruce entre dos monitores físicos con escalas distintas.
 
 **Prueba de cierre.** En un escritorio de 3440 × 1440 con barra vertical derecha,
 el gato trepa sin cubrir los iconos, salta entre dos ventanas alcanzables y
@@ -46,12 +48,13 @@ aterriza dentro del área útil al cerrar la ventana que lo sostiene.
 
 ## v0.4 · Nombre, personalidad y hábitos
 
-- [ ] Permitir asignar y cambiar el nombre y la personalidad de cada gato.
+- [x] Permitir asignar y cambiar el nombre y la personalidad de cada gato.
   Conservar ambos datos al reiniciar la aplicación.
-- [ ] Empezar con cuatro perfiles sencillos. Cada uno cambia la frecuencia y
+- [x] Empezar con cuatro perfiles sencillos. Cada uno cambia la frecuencia y
   la intensidad de las acciones. El hambre, el sueño y lo que sucede alrededor
   también influyen en la decisión.
-- [ ] Incorporar gradualmente energía, hambre, afecto, diversión, curiosidad,
+- [x] Simular hambre y energía durante la sesión y recuperarlas al comer o dormir.
+- [ ] Incorporar gradualmente afecto, diversión, curiosidad,
   estrés y sensación de frío o calor. Mantener estas necesidades en segundo plano.
 
 | Perfil | Rutina | Ejemplo de reacción |

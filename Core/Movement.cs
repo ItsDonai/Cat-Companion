@@ -10,7 +10,7 @@ sealed class Movement {
     internal double Speed { get { return Math.Abs(speed); } }
     internal bool Busy {
         get { return cat.navigation.Looking || approaching || cat.state == Activity.Prepare || cat.state == Activity.Jump ||
-            cat.state == Activity.Fall || cat.state == Activity.Land || cat.state == Activity.Climb; }
+            cat.state == Activity.Grip || cat.state == Activity.Fall || cat.state == Activity.Land || cat.state == Activity.Climb; }
     }
     internal void Stop() { speed = 0; }
     internal bool approaching;
@@ -42,7 +42,7 @@ sealed class Movement {
     internal void Walk(double dt) {
         Rectangle floor = cat.platform.IsEmpty ? cat.area : cat.platform.Segment;
         double edge = cat.direction > 0 ? floor.Right-cat.Width : floor.Left;
-        MoveTowards(edge,17,dt);
+        MoveTowards(edge,cat.habits.Retreating ? 70 : cat.profile.WalkSpeed,dt);
         if (cat.pos == edge) {
             if (cat.explore && !cat.platform.IsEmpty)
                 cat.navigation.InspectEdge();
@@ -103,14 +103,15 @@ sealed class Movement {
         cat.ResetPlay();
         cat.ResumeWalk();
         var choices = cat.Surfaces();
-        choices.RemoveAll(r => r.Id == cat.platform.Id);
+        choices.RemoveAll(r => r.Id == cat.platform.Id ||
+            (!ClimbPath.Clear(cat,r,1,cat.area.Bottom) && !ClimbPath.Clear(cat,r,-1,cat.area.Bottom)));
         if (choices.Count == 0) { cat.Begin(Activity.Sit); return; }
         ClimbWindow(choices[cat.random.Next(choices.Count)]);
     }
 
     internal void ClimbWindow(Surface target) {
-        bool left = target.Left == target.Frame.Left && target.Left-cat.area.Left >= cat.Width;
-        bool right = target.Right == target.Frame.Right && cat.area.Right-target.Right >= cat.Width;
+        bool left = ClimbPath.Clear(cat,target,1,cat.area.Bottom);
+        bool right = ClimbPath.Clear(cat,target,-1,cat.area.Bottom);
         if (!left && !right) { cat.Begin(Activity.Sit); return; }
         if (right && (!left || Math.Abs(cat.pos-target.Right)<Math.Abs(cat.pos-target.Left+cat.Width)))
             Approach(target.Right,target.Top,target,-1);
@@ -119,7 +120,7 @@ sealed class Movement {
     internal void Edge() {
         cat.ResetPlay(); cat.ResumeWalk();
         Rectangle bounds=cat.desktop.MonitorBounds(cat.area);
-        bool right=cat.area.Right<bounds.Right || (cat.area.Left==bounds.Left && cat.pos>cat.area.Left+cat.area.Width/2);
+        bool right = ClimbPath.DesktopSide(bounds,cat.area,cat.pos+cat.Width/2)>0;
         Approach(right ? cat.area.Right-cat.Width : cat.area.Left,cat.area.Top+cat.Height+30,Surface.Empty,right ? 1 : -1);
     }
     internal void Approach(int x,int y,Surface surface,int side) {
@@ -135,7 +136,44 @@ sealed class Movement {
         approaching = true;
         cat.Begin(Activity.Walk);
     }
+    bool TrackWall() {
+        if (climbTarget.IsEmpty) return true;
+        foreach (var edge in cat.Surfaces()) {
+            if (edge.Id != climbTarget.Id) continue;
+            int dy = edge.Top-climbTarget.Top;
+            int y = cat.state==Activity.Climb ? cat.ground+dy : cat.area.Bottom;
+            if (!ClimbPath.Clear(cat,edge,wall,y) || y>cat.area.Bottom) continue;
+            goalX = wall>0 ? edge.Frame.Left-cat.Width : edge.Frame.Right;
+            goalY = edge.Top;
+            if (!approaching) cat.pos = goalX;
+            if (cat.state==Activity.Climb) {
+                if (y>edge.Frame.Bottom) return false;
+                feet += dy;
+                cat.ground = y;
+            }
+            climbTarget = edge;
+            return true;
+        }
+        return false;
+    }
+
+    void Grab(long elapsed) {
+        int bottom = climbTarget.IsEmpty ? cat.area.Bottom : Math.Min(cat.area.Bottom,climbTarget.Frame.Bottom);
+        int gap = cat.area.Bottom-bottom;
+        double t = Math.Min(1,Math.Max(0,elapsed-140)/(1000*Math.Sqrt(2.0*gap/(540*cat.scale))+1));
+        cat.ground = bottom+(int)Math.Round(gap*(1-t)*(1-t));
+        if (t>=1) {
+            feet = cat.ground;
+            cat.Begin(Activity.Climb);
+        }
+    }
+
     internal void Travel(double dt,long elapsed) {
+        if ((approaching || cat.state==Activity.Grip || cat.state==Activity.Climb) && !TrackWall()) {
+            if (cat.ground<cat.area.Bottom) Fall();
+            else { Cancel(); cat.Begin(Activity.Sit); }
+            return;
+        }
         if (cat.navigation.Looking) {
             cat.navigation.Tick(dt,elapsed);
         } else if(approaching) {
@@ -143,16 +181,17 @@ sealed class Movement {
             cat.direction=delta<0 ? -1 : 1;
             MoveTowards(goalX,55,dt);
             if(cat.pos==goalX) {
-                if (!climbTarget.IsEmpty && !cat.Surfaces().Contains(climbTarget)) {
-                    Cancel();
-                    cat.Begin(Activity.Sit);
-                    return;
-                }
-                approaching=false; cat.direction=wall; feet=cat.ground;
-                cat.Begin(Activity.Climb);
+                approaching=false;
+                cat.direction=wall;
+                cat.Begin(Activity.Grip);
             }
+        } else if(cat.state==Activity.Grip) {
+            Grab(elapsed);
         } else if(cat.state==Activity.Climb) {
-            feet+=Math.Sign(goalY-feet)*Math.Min(Math.Abs(goalY-feet),dt*cat.scale*55);
+            // Alternate short pulls and holds, easing off near the top.
+            double rhythm = 1 - 0.48*Math.Cos(elapsed*Math.PI/160);
+            double pace = Math.Min(55*cat.scale,Math.Sqrt(2*300*cat.scale*Math.Max(0,feet-goalY)));
+            feet = Math.Max(goalY,feet-dt*pace*rhythm);
             cat.ground=(int)Math.Round(feet);
             if(cat.ground==goalY) {
                 if(climbTarget.IsEmpty) { cat.Say("¡Qué frío!"); Leap(cat.pos-wall*cat.Width*3,cat.area.Bottom,Surface.Empty); }

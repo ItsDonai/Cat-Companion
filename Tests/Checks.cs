@@ -4,11 +4,14 @@ using System.Collections.Generic;
 
 static class Checks {
     sealed class TestDesktop : IDesktop {
-        internal readonly Rectangle area = new Rectangle(0,0,3392,1440);
+        internal Rectangle area = new Rectangle(0,0,3392,1440);
         internal readonly List<Rectangle> windows = new List<Rectangle>();
         public Point Pointer { get; set; }
-        public Rectangle WorkArea(Rectangle r) { return area; }
-        public Rectangle MonitorBounds(Rectangle r) { return new Rectangle(0,0,3440,1440); }
+        internal Rectangle second;
+        internal int dpi = 96;
+        public int Dpi(Rectangle work) { return work==second ? 144 : dpi; }
+        public Rectangle WorkArea(Rectangle r) { return second.Contains(new Point(r.Left+r.Width/2,r.Top+r.Height/2)) ? second : area; }
+        public Rectangle MonitorBounds(Rectangle r) { return r==second ? new Rectangle(-1920,-300,1920,1080) : new Rectangle(0,0,3440,1440); }
         internal readonly List<Surface> overlays = new List<Surface>();
         public IList<Surface> Windows() {
             var result = new List<Surface>(overlays);
@@ -21,13 +24,134 @@ static class Checks {
         if (!ok) throw new InvalidOperationException(name);
     }
 
+    static void Profiles() {
+        string path=System.IO.Path.Combine(System.IO.Path.GetTempPath(),Guid.NewGuid()+".txt");
+        var store=new ProfileStore(path);
+        try {
+            Check(store.Load().Kind==Personality.Calm,"First launch");
+            foreach (Personality kind in Enum.GetValues(typeof(Personality))) {
+                store.Save(new CatProfile("  Ñandú  ",kind));
+                var loaded=new ProfileStore(path).Load();
+                Check(loaded.Name=="Ñandú" && loaded.Kind==kind,"Reload profile");
+                using (var dialog=new ProfileDialog(loaded,store))
+                    Check(dialog.AcceptButton!=null,"Profile editor");
+            }
+            System.IO.File.WriteAllText(path,"invalid");
+            Check(store.Load().Name=="Michi","Invalid profile fallback");
+        } finally { System.IO.File.Delete(path); }
+
+        var desk=new TestDesktop();
+        var cat=new CatModel(desk,desk.area,13);
+        cat.explore=false;
+        cat.SetProfile(new CatProfile("Nube",Personality.Shy));
+        for(int i=0;i<12;i++) cat.Advance(100);
+        desk.Pointer=new Point(cat.Bounds.Right-5,1400);
+        cat.Advance(25);
+        Check(cat.habits.Retreating && cat.direction==-1,"Shy retreat");
+        desk.Pointer=new Point(cat.Bounds.Left+cat.Width/2,1420);
+        cat.habits.hunger=80;
+        cat.game.Play(Toy.Food);
+        for(int i=0;i<25;i++) cat.Advance(100);
+        Check(cat.game.toy==Toy.Food,"Wait near dish");
+        desk.Pointer=Point.Empty;
+        cat.Advance(25);
+        Check(cat.game.toy==Toy.None && cat.habits.hunger==0,"Eat when alone");
+
+        cat.SetProfile(new CatProfile("Sol",Personality.Playful));
+        for(int i=0;i<450;i++) cat.Advance(100);
+        Check(cat.message=="¿Jugamos?","Play invitation");
+        cat.SetProfile(new CatProfile("Chispa",Personality.Rebel));
+        int refusals=0;
+        for(int i=0;i<50;i++) {
+            cat.game.Play(Toy.Laser);
+            if(cat.game.toy==Toy.None) refusals++;
+        }
+        Check(refusals>0 && refusals<50,"Occasional refusal");
+        cat.ResetPlay();
+        cat.habits.energy=10;
+        cat.Advance(25);
+        Check(cat.state==Activity.Nap,"Rest when tired");
+    }
+
+    static void Climbing() {
+        var desk = new TestDesktop();
+        var cat = new CatModel(desk,desk.area,10);
+        cat.explore = false;
+        desk.windows.Add(new Rectangle(1300,400,500,300));
+        cat.motion.Explore(true);
+        Check(!cat.motion.Busy,"Reject inaccessible lower corner");
+        desk.windows[0] = new Rectangle(1300,400,500,850);
+        desk.overlays.Add(new Surface(new IntPtr(9),new Rectangle(1250,720,80,180)));
+        cat.motion.Explore(true);
+        bool grip = false;
+        for (int i=0;i<300 && cat.state!=Activity.Climb;i++) {
+            cat.Advance(25);
+            if (cat.state==Activity.Grip) grip=true;
+        }
+        Check(grip && cat.state==Activity.Climb && cat.ground==1250,"Grip lower corner");
+        Check(cat.pos==1800 && cat.direction==-1,"Choose unblocked right side");
+        desk.windows[0] = new Rectangle(1350,350,500,850);
+        cat.Advance(25);
+        Check(cat.pos==1850 && cat.ground<=1200,"Moving side");
+        desk.overlays.Add(new Surface(new IntPtr(10),new Rectangle(1800,600,150,200)));
+        cat.Advance(25);
+        Check(cat.state==Activity.Fall,"Obstructed climb");
+        for(int i=0;i<60;i++) cat.Advance(25);
+        Check(cat.ground==1440,"Safe release");
+    }
+
+    static void Displays() {
+        var desk = new TestDesktop();
+        desk.second = new Rectangle(-1848,-300,1848,1080);
+        var cat = new CatModel(desk,desk.area,11);
+        cat.explore = false;
+        cat.Drag(new Point(-1700,-250),desk.second);
+        Check(cat.scale==8 && desk.second.Contains(cat.Bounds),"150 percent DPI and negative origin");
+        cat.motion.Edge();
+        for(int i=0;i<400 && !(cat.state==Activity.Prepare && cat.ground<0 && cat.pos==-1848);i++) {
+            cat.Advance(25);
+            Check(desk.second.Contains(cat.Bounds),"Keep left taskbar clear");
+        }
+        Check(cat.state==Activity.Prepare && cat.pos==-1848 && cat.direction==1,"Left taskbar climb");
+        cat.Drag(new Point(800,400),desk.area);
+        Check(cat.scale==5,"Back to 100 percent");
+        cat.Pause(true);
+        foreach (int dpi in new[]{120,144,192,96}) {
+            desk.dpi = dpi;
+            for (int i=0;i<12;i++) cat.Advance(25);
+            Check(cat.scale==(5*dpi+48)/96 && desk.area.Contains(cat.Bounds),"Runtime DPI change");
+        }
+        desk.windows.Add(new Rectangle(600,700,800,600));
+        cat.motion.Fall();
+        for(int i=0;i<50;i++) cat.Advance(25);
+        for(int i=1;i<=100;i++) {
+            desk.windows[0]=new Rectangle(600-22*i,700-5*i,800,500);
+            cat.Advance(25);
+            Check(!cat.platform.IsEmpty && cat.area.Contains(cat.Bounds),"Cross monitor seam");
+        }
+        Check(cat.pos==-1400 && cat.ground==200 && cat.scale==8 && cat.area==desk.second,"Window changes monitor");
+        desk.second=Rectangle.Empty;
+        desk.windows.Clear();
+        for(int i=0;i<20;i++) cat.Advance(25);
+        Check(desk.area.Contains(cat.Bounds) && cat.scale==5,"Monitor unplugged");
+        foreach (var work in new[]{new Rectangle(0,60,3440,1380), new Rectangle(0,0,3440,1380)}) {
+            desk.area=work;
+            cat=new CatModel(desk,work,8);
+            cat.motion.Edge();
+            for(int i=0;i<700;i++) {
+                cat.Advance(25);
+                Check(work.Contains(cat.Bounds),"Horizontal taskbar");
+            }
+        }
+    }
+
     static void Routes() {
         var desk = new TestDesktop();
         var cat = new CatModel(desk,desk.area,5);
         cat.explore = false;
         desk.windows.Add(new Rectangle(1100,1200,300,180));
         desk.windows.Add(new Rectangle(1500,950,300,180));
-        desk.windows.Add(new Rectangle(1900,700,300,180));
+        desk.windows.Add(new Rectangle(1900,700,300,520));
         cat.navigation.Start(true);
         int stops = 0, looks = cat.state==Activity.Peek ? 1 : 0;
         for (int i=0;i<650 && cat.motion.Busy;i++) {
@@ -64,7 +188,7 @@ static class Checks {
         Check(!cat.motion.Busy && cat.ground==1440,"Lost destination");
 
         desk.windows.Clear();
-        desk.windows.Add(new Rectangle(1300,500,400,400));
+        desk.windows.Add(new Rectangle(1300,500,400,740));
         cat = new CatModel(desk,desk.area,7);
         cat.navigation.Start(true);
         bool peeked=false, climbed=false;
@@ -192,6 +316,9 @@ static class Checks {
     }
 
     internal static void Run() {
+        Profiles();
+        Climbing();
+        Displays();
         Routes();
         MovingWindows();
         Physics();

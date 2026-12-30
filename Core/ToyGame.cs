@@ -17,6 +17,11 @@ sealed class ToyGame {
     internal void Clear() { toy = Toy.None; following = false; }
     internal void Play(Toy kind) {
         cat.ResetPlay(); cat.ResumeWalk();
+        if (kind==Toy.Laser && cat.profile.Kind==Personality.Rebel && cat.random.Next(3)==0) {
+            cat.Begin(Activity.Sit);
+            cat.Say("Hoy no…");
+            return;
+        }
         toy=kind; hits=0; vx=vy=0;
         release=cat.Time+(kind==Toy.Laser ? 0 : 2000);
         following=true;
@@ -45,12 +50,14 @@ sealed class ToyGame {
             cat.ResetPlay(); cat.Begin(Activity.Sit); cat.Say("¿Ya se acabó? :("); return;
         }
         if(toy!=Toy.Laser && following) return;
+        if (toy==Toy.Food && cat.profile.Kind==Personality.Shy && now-release<8000 &&
+            Math.Abs(cat.desktop.Pointer.X-tx)<cat.Width && Math.Abs(cat.desktop.Pointer.Y-ty)<cat.Height) return;
         if(cat.ground!=cat.area.Bottom) { cat.motion.Leap(cat.pos,cat.area.Bottom,Surface.Empty); return; }
         double dx=tx-cat.pos-cat.Width/2;
         if(Math.Abs(dx)>cat.scale*6) {
             cat.direction=Math.Sign(dx);
             if(cat.state!=Activity.Walk) cat.Begin(Activity.Walk);
-            cat.motion.MoveTowards(tx-cat.Width/2,95,dt);
+            cat.motion.MoveTowards(tx-cat.Width/2,cat.profile.ChaseSpeed,dt);
 
         } else if(toy==Toy.Laser) {
             if(now-cat.started>420 || cat.state==Activity.Walk) {
@@ -58,11 +65,13 @@ sealed class ToyGame {
                 cat.Say(cat.ground-ty>cat.scale*50 ? "¡Demasiado alto!" : "¡Miau! ♥");
             }
         } else if(ty>=cat.area.Bottom-25) {
-            if(toy==Toy.Yarn && hits++<4) {
-                vx=tx>cat.area.Left+cat.area.Width/2 ? -620 : 620;
-                vy=-520; cat.Say("¡Otra vez!");
+            if(toy==Toy.Yarn && hits++<cat.profile.Hits) {
+                double force=cat.profile.Kind==Personality.Calm ? .5 : 1;
+                vx=(tx>cat.area.Left+cat.area.Width/2 ? -620 : 620)*force;
+                vy=-520*force; cat.Say("¡Otra vez!");
                 cat.Begin(Activity.Sit);
             } else {
+                if (toy==Toy.Food) cat.habits.hunger=0;
                 cat.Say(toy==Toy.Food ? "¡Ñam! ♥" : "¡Qué felicidad!");
                 cat.ResetPlay(); cat.Begin(Activity.Sit);
             }
