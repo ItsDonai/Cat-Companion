@@ -181,7 +181,8 @@ sealed class CatModel {
         if(motion.Busy)
             motion.Travel(dt,now-started);
         else if(game.toy==Toy.None && !paused) {
-            if(explore && now>=nextExplore && state!=Activity.Nap) {
+            if(explore && now>=nextExplore && state!=Activity.Nap && habits.stress<40 && (habits.curiosity>=40 || habits.Boredom>=75)) {
+                habits.Investigate();
                 if(ground!=area.Bottom && random.Next(2)==0) motion.Down();
                 else if(random.Next(3)==0) motion.Edge();
                 else navigation.Start(true);

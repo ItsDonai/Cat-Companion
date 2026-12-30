@@ -54,7 +54,7 @@ aterriza dentro del área útil al cerrar la ventana que lo sostiene.
   la intensidad de las acciones. El hambre, el sueño y lo que sucede alrededor
   también influyen en la decisión.
 - [x] Simular hambre y energía durante la sesión y recuperarlas al comer o dormir.
-- [ ] Incorporar gradualmente afecto, diversión, curiosidad,
+- [x] Simular afecto, diversión, aburrimiento, curiosidad,
   estrés y sensación de frío o calor. Mantener estas necesidades en segundo plano.
 
 | Perfil | Rutina | Ejemplo de reacción |

@@ -45,6 +45,7 @@ sealed class CatWindow : Form {
             }
         };
         menu.Items.Add(edit);
+        AddCareMenu();
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add("Láser (15 s)",null,delegate{ cat.game.Play(Toy.Laser); });
         menu.Items.Add("Soltar ovillo en 2 s",null,delegate{ cat.game.Play(Toy.Yarn); });
@@ -72,6 +73,39 @@ sealed class CatWindow : Form {
         menu.Items.Add(sizes);
         menu.Items.Add("Salir", null, delegate { Close(); });
         ContextMenuStrip = menu;
+    }
+
+    void AddCareMenu() {
+        var status = new ToolStripMenuItem("¿Cómo está?");
+        status.DropDownOpening += delegate {
+            var h=cat.habits;
+            string[] rows={
+                "Energía    "+Math.Round(h.energy)+" %",
+                "Hambre    "+Math.Round(h.hunger)+" %",
+                "Afecto    "+Math.Round(h.affection)+" %",
+                "Diversión    "+Math.Round(h.fun)+" %",
+                "Aburrimiento    "+Math.Round(h.Boredom)+" %",
+                "Curiosidad    "+Math.Round(h.curiosity)+" %",
+                "Estrés    "+Math.Round(h.stress)+" %",
+                "Temperatura    "+h.Temperature
+            };
+            for(int i=0;i<rows.Length;i++) status.DropDownItems[i].Text=rows[i];
+        };
+        for(int i=0;i<8;i++) status.DropDownItems.Add(new ToolStripLabel("…"));
+        menu.Items.Add(status);
+        menu.Items.Add("Acariciar",null,delegate { cat.habits.Pet(); });
+        var climate = new ToolStripMenuItem("Ambiente virtual");
+        foreach(string label in new[]{"Frío","Templado","Cálido"}) {
+            var choice=new ToolStripMenuItem(label);
+            Climate value=(Climate)climate.DropDownItems.Count;
+            choice.Checked=cat.habits.climate==value;
+            choice.Click += delegate {
+                cat.habits.climate=value;
+                foreach(ToolStripMenuItem option in climate.DropDownItems) option.Checked=option==choice;
+            };
+            climate.DropDownItems.Add(choice);
+        }
+        menu.Items.Add(climate);
     }
 
     internal void Tick(int milliseconds) {
@@ -148,10 +182,31 @@ sealed class CatWindow : Form {
         moved = false;
     }
 
+    Point lastStroke;
+    int stroke;
+    long strokeTime;
+    protected override void OnMouseEnter(EventArgs e) {
+        base.OnMouseEnter(e);
+        lastStroke=Cursor.Position;
+        stroke=0;
+    }
     protected override void OnMouseMove(MouseEventArgs e) {
         base.OnMouseMove(e);
-        if (!dragging) return;
         Point p = Cursor.Position;
+        if (!dragging) {
+            int distance=Math.Abs(p.X-lastStroke.X)+Math.Abs(p.Y-lastStroke.Y);
+            if (cat.Time-strokeTime>500 || distance>cat.Width/2) stroke=0;
+            else stroke+=distance;
+            lastStroke=p;
+            strokeTime=cat.Time;
+            if (stroke>=cat.Width) {
+                cat.habits.Pet();
+                stroke=0;
+            }
+            return;
+        }
+        if (!moved && Math.Abs(p.X-origin.X)+Math.Abs(p.Y-origin.Y)>4)
+            cat.habits.Disturb(false);
         moved |= Math.Abs(p.X-origin.X)+Math.Abs(p.Y-origin.Y)>4;
         if (!moved) return;
         Rectangle work = Screen.FromPoint(p).WorkingArea;
@@ -166,6 +221,7 @@ sealed class CatWindow : Form {
         dragging = Capture = false;
         if (!moved) {
             cat.ResetPlay();
+            if (cat.state==Activity.Nap) cat.habits.Disturb(true);
             cat.Say(cat.state==Activity.Nap ? "¡Estaba durmiendo!" : "¡Qué felicidad! ♥");
             cat.motion.Leap(cat.pos,cat.ground,cat.platform);
         } else if(!cat.paused) cat.motion.Fall();

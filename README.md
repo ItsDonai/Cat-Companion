@@ -23,8 +23,25 @@ opción del menú refleja el nombre y el perfil actuales.
 | Tímido | Se aleja de movimientos bruscos y espera hasta ocho segundos si el cursor sigue cerca del plato. |
 
 El nombre y la personalidad se guardan en `%LOCALAPPDATA%\CatCompany\profile.txt`.
-El hambre y la energía solo se calculan durante la sesión. Al comer se sacia y
-al dormir recupera energía. No necesita cuidados cuando la aplicación está cerrada.
+Las necesidades se reinician al abrir la aplicación. Pausar el paseo detiene
+su evolución y cerrar la aplicación no genera necesidades pendientes.
+
+## Cuidados
+
+Haz clic derecho y abre **¿Cómo está?** para ver el estado del gato.
+
+- **Afecto.** Pasa el cursor suavemente de un lado al otro sobre el gato o
+  selecciona **Acariciar**. Si echa de menos el contacto, puede acercarse.
+- **Diversión y aburrimiento.** Son extremos de una misma escala. El láser,
+  el ovillo y la exploración le ayudan a entretenerse.
+- **Curiosidad.** Motiva nuevas exploraciones. Si las desactivas, el gato
+  puede pasear por la superficie en la que está.
+- **Estrés.** Arrastrarlo repetidamente o despertarlo puede inquietarlo. Las
+  caricias, el juego y el descanso lo tranquilizan.
+- **Temperatura.** En **Ambiente virtual** elige frío, templado o cálido.
+  La sensación cambia poco a poco y el descanso ayuda a recuperar el confort.
+  El valor inicial es templado. La aplicación no utiliza sensores.
+- **Hambre y energía.** La comida sacia al gato y las siestas le devuelven energía.
 
 ## Jugar con el gato
 

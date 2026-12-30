@@ -44,7 +44,7 @@ sealed class Movement {
         double edge = cat.direction > 0 ? floor.Right-cat.Width : floor.Left;
         MoveTowards(edge,cat.habits.Retreating ? 70 : cat.profile.WalkSpeed,dt);
         if (cat.pos == edge) {
-            if (cat.explore && !cat.platform.IsEmpty)
+            if (cat.explore && cat.habits.stress<40 && !cat.platform.IsEmpty)
                 cat.navigation.InspectEdge();
             else cat.direction *= -1;
         }
@@ -194,7 +194,7 @@ sealed class Movement {
             feet = Math.Max(goalY,feet-dt*pace*rhythm);
             cat.ground=(int)Math.Round(feet);
             if(cat.ground==goalY) {
-                if(climbTarget.IsEmpty) { cat.Say("¡Qué frío!"); Leap(cat.pos-wall*cat.Width*3,cat.area.Bottom,Surface.Empty); }
+                if(climbTarget.IsEmpty) { Leap(cat.pos-wall*cat.Width*3,cat.area.Bottom,Surface.Empty); }
                 else Leap(cat.pos+wall*cat.Width,cat.ground,climbTarget);
             }
         } else if(cat.state==Activity.Prepare) {

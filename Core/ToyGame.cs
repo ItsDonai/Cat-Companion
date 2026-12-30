@@ -61,11 +61,13 @@ sealed class ToyGame {
 
         } else if(toy==Toy.Laser) {
             if(now-cat.started>420 || cat.state==Activity.Walk) {
+                cat.habits.Enjoy(5);
                 cat.motion.Leap(tx-cat.Width/2,cat.ground,Surface.Empty);
                 cat.Say(cat.ground-ty>cat.scale*50 ? "¡Demasiado alto!" : "¡Miau! ♥");
             }
         } else if(ty>=cat.area.Bottom-25) {
             if(toy==Toy.Yarn && hits++<cat.profile.Hits) {
+                cat.habits.Enjoy(12);
                 double force=cat.profile.Kind==Personality.Calm ? .5 : 1;
                 vx=(tx>cat.area.Left+cat.area.Width/2 ? -620 : 620)*force;
                 vy=-520*force; cat.Say("¡Otra vez!");

@@ -24,6 +24,65 @@ static class Checks {
         if (!ok) throw new InvalidOperationException(name);
     }
 
+    static void Needs() {
+        var desk=new TestDesktop();
+        var cat=new CatModel(desk,desk.area,31);
+        var h=cat.habits;
+        cat.explore=false;
+        h.affection=10;
+        h.stress=30;
+        h.Pet();
+        Check(h.affection==28 && h.stress==14,"Petting comfort");
+        h.Pet();
+        Check(h.affection==28,"Petting cooldown");
+        for(int i=0;i<5;i++) h.Disturb(false);
+        cat.Advance(25);
+        Check(cat.state==Activity.Nap,"Recover from repeated dragging");
+        double peak=h.stress;
+        for(int i=0;i<30;i++) cat.Advance(100);
+        Check(h.stress<peak,"Stress recovery");
+        cat.Pause(true);
+        double energy=h.energy, warmth=h.warmth;
+        h.climate=Climate.Cold;
+        for(int i=0;i<20;i++) cat.Advance(100);
+        Check(h.energy==energy && h.warmth==warmth,"Paused meters");
+
+        foreach(Climate climate in new[]{Climate.Cold,Climate.Warm}) {
+            cat=new CatModel(desk,desk.area,32);
+            cat.explore=false;
+            h=cat.habits;
+            h.climate=climate;
+            cat.duration=30000;
+            for(int i=0;i<200 && cat.state!=Activity.Nap;i++) cat.Advance(100);
+            Check(cat.state==Activity.Nap && h.Temperature==(climate==Climate.Cold ? "Frío" : "Calor"),"Thermal response");
+            double delta=Math.Abs(h.warmth-50);
+            for(int i=0;i<40;i++) cat.Advance(100);
+            Check(Math.Abs(h.warmth-50)<delta,"Thermal recovery");
+        }
+
+        cat=new CatModel(desk,desk.area,33);
+        cat.explore=false;
+        h=cat.habits;
+        h.curiosity=90;
+        h.fun=5;
+        cat.Advance(25);
+        Check(h.curiosity<60 && !cat.motion.Busy && cat.state==Activity.Walk,"Explore disabled");
+        double before=h.Boredom;
+        cat.game.Play(Toy.Laser);
+        for(int i=0;i<30;i++) cat.Advance(100);
+        Check(h.Boredom<before && h.fun+h.Boredom==100,"Play reduces boredom");
+        cat.ResetPlay();
+        cat.Begin(Activity.Sit);
+        cat.explore=true;
+        h.curiosity=100;
+        h.fun=60;
+        cat.nextExplore=cat.Time+60000;
+        for(int i=0;i<200 && h.curiosity>90;i++) cat.Advance(100);
+        Check(h.curiosity<90,"Curiosity prompts exploration");
+        var other=new CatModel(desk,desk.area,34);
+        Check(other.habits.fun==65 && other.habits.stress==0,"Independent needs");
+    }
+
     static void Profiles() {
         string path=System.IO.Path.Combine(System.IO.Path.GetTempPath(),Guid.NewGuid()+".txt");
         var store=new ProfileStore(path);
@@ -59,6 +118,8 @@ static class Checks {
 
         cat.SetProfile(new CatProfile("Sol",Personality.Playful));
         for(int i=0;i<450;i++) cat.Advance(100);
+        // A sleeping cat waits until it wakes before asking to play.
+        for(int i=0;i<125 && cat.message!="¿Jugamos?";i++) cat.Advance(100);
         Check(cat.message=="¿Jugamos?","Play invitation");
         cat.SetProfile(new CatProfile("Chispa",Personality.Rebel));
         int refusals=0;
@@ -316,6 +377,7 @@ static class Checks {
     }
 
     internal static void Run() {
+        Needs();
         Profiles();
         Climbing();
         Displays();
