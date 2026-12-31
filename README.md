@@ -4,16 +4,31 @@ Un gato de pixel art que pasea por el escritorio de Windows. Se echa a dormir,
 persigue el láser y trepa por los bordes de las ventanas. Puedes dejarlo explorar
 por su cuenta o pausar el paseo mientras trabajas.
 
-**Versión 0.4 en desarrollo** · C# y Windows Forms · Windows de 64 bits
+**Versión 0.5 en desarrollo** · C# y Windows Forms · Windows de 64 bits
 
 Consulta la [hoja de ruta](ROADMAP.md) para conocer los próximos hitos,
 las cuatro personalidades y la propuesta de estilo pixel art.
 
+## Mis gatos
+
+Abre **Mis gatos** con un clic en el icono de gato junto al reloj de Windows.
+Si el icono está oculto, busca en el menú de iconos ocultos de la bandeja.
+También puedes abrir el panel con clic derecho sobre cualquier gato.
+
+- **Agregar gato** crea un perfil con nombre y personalidad.
+- Selecciona una fila para editar, pausar, reanudar, mostrar u ocultar a ese gato.
+- **Localizar** lleva al gato al suelo del monitor del panel, incluso si estaba oculto.
+- **Quitar** elimina el perfil después de pedir confirmación.
+- Con clic derecho en la bandeja puedes pausar, reanudar, ocultar o mostrar a todos.
+
+Cerrar el panel mantiene la aplicación en la bandeja. **Salir de CatCompany**
+cierra toda la sesión. Al reiniciar se muestran los gatos guardados. Si la
+lista está vacía, se abre el panel para agregar uno.
+
 ## Personalizar a tu gato
 
 Haz clic derecho sobre el gato, abre **Perfil de Michi**, escribe un nombre
-de hasta 24 caracteres, elige la personalidad y pulsa **Guardar**. La primera
-opción del menú refleja el nombre y el perfil actuales.
+de hasta 24 caracteres, elige la personalidad y pulsa **Guardar**. La opción de perfil refleja el nombre y el perfil actuales.
 
 | Personalidad | Cómo reconocerla |
 | --- | --- |
@@ -22,7 +37,8 @@ opción del menú refleja el nombre y el perfil actuales.
 | Juguetón | Persigue el ovillo varias veces y propone juegos. |
 | Tímido | Se aleja de movimientos bruscos y espera hasta ocho segundos si el cursor sigue cerca del plato. |
 
-El nombre y la personalidad se guardan en `%LOCALAPPDATA%\CatCompany\profile.txt`.
+Los nombres y personalidades se guardan en `%LOCALAPPDATA%\CatCompany\profile.txt.cats`.
+La primera vez se lee el perfil de la v0.4 sin modificar el archivo original.
 Las necesidades se reinician al abrir la aplicación. Pausar el paseo detiene
 su evolución y cerrar la aplicación no genera necesidades pendientes.
 
@@ -45,8 +61,8 @@ Haz clic derecho y abre **¿Cómo está?** para ver el estado del gato.
 
 ## Jugar con el gato
 
-Si ya tienes `CatCompany-0.4-dev.exe`, ábrelo con doble clic. El ejecutable lleva
-los gráficos integrados. Para cerrarlo, haz clic derecho sobre el gato y elige **Salir**.
+Si ya tienes `CatCompany-0.5-dev.exe`, ábrelo con doble clic. El ejecutable lleva
+los gráficos integrados. Para cerrarlo, haz clic derecho sobre el gato y elige **Salir de CatCompany**.
 
 | Acción | Cómo hacerlo |
 | --- | --- |
@@ -117,7 +133,7 @@ El script usa `%WINDIR%\Microsoft.NET\Framework64\v4.0.30319\csc.exe`.
 
    ```powershell
    .\compilar.cmd
-   .\bin\CatCompany-0.4-dev.exe
+   .\bin\CatCompany-0.5-dev.exe
    ```
 
 ### Pruebas
@@ -125,7 +141,7 @@ El script usa `%WINDIR%\Microsoft.NET\Framework64\v4.0.30319\csc.exe`.
 Ejecuta las pruebas internas en una sesión gráfica de Windows.
 
 ```powershell
-$p = Start-Process .\bin\CatCompany-0.4-dev.exe -ArgumentList '--test' -Wait -PassThru
+$p = Start-Process .\bin\CatCompany-0.5-dev.exe -ArgumentList '--test' -Wait -PassThru
 $p.ExitCode
 ```
 
@@ -141,7 +157,7 @@ manualmente con ventanas reales si modificas el movimiento.
 
 | Módulo | Responsabilidad |
 | --- | --- |
-| [CatSession](Windows/CatSession.cs) | Un reloj y un escritorio compartidos. La sesión arranca con un gato y termina al cerrar la última ventana de gato. |
+| [CatSession](Windows/CatSession.cs) | Gestiona la bandeja, los perfiles, las ventanas y el reloj compartido. [CatPanel](Windows/CatPanel.cs) administra la lista. |
 | [CatModel](Core/CatModel.cs) | Estado, decisiones y tiempo de simulación de una mascota. Recibe el entorno mediante `IDesktop`. |
 | [Navigation](Core/Navigation.cs) | Busca la ruta con menos saltos por los tramos visibles y vuelve a evaluarla en cada parada. |
 | [Movement](Core/Movement.cs), [Flight](Core/Flight.cs) y [ToyGame](Core/ToyGame.cs) | Movimiento y juego privados de cada gato. |

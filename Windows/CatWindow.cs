@@ -4,7 +4,9 @@ using System.Windows.Forms;
 using System.Reflection;
 
 sealed class CatWindow : Form {
-    readonly CatModel cat;
+    internal readonly CatModel cat;
+    internal Bitmap Sheet { get { return sheet; } }
+    readonly ToolStripMenuItem edit = new ToolStripMenuItem();
 
     readonly Bitmap sheet;
     readonly ContextMenuStrip menu = new ContextMenuStrip();
@@ -16,7 +18,7 @@ sealed class CatWindow : Form {
 
     protected override bool ShowWithoutActivation { get { return true; } }
 
-    internal CatWindow(CatModel cat, ProfileStore store = null) {
+    internal CatWindow(CatModel cat, CatSession session = null) {
         this.cat = cat;
         using (var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("cat.png"))
         using (var source = new Bitmap(stream)) sheet = new Bitmap(source);
@@ -29,21 +31,11 @@ sealed class CatWindow : Form {
         Text = "CatCompany";
         Bounds = cat.Bounds;
         Setup();
-        var edit = new ToolStripMenuItem();
-        Action refreshName = delegate {
-            Text = "CatCompany · " + cat.profile.Name;
-            edit.Text = "Perfil de " + cat.profile.Name.Replace("&","&&") + " · " +
-                CatProfile.Labels[(int)cat.profile.Kind] + "…";
-        };
-        refreshName();
-        edit.Click += delegate {
-            using (var dialog = new ProfileDialog(cat.profile,store)) {
-                if (dialog.ShowDialog(this)!=DialogResult.OK) return;
-                cat.SetProfile(dialog.Result);
-                refreshName();
-                cat.Say("¡Miau!");
-            }
-        };
+        UpdateName();
+        if (session!=null) {
+            menu.Items.Add("Mis gatos…",null,delegate { session.OpenPanel(); });
+            edit.Click += delegate { session.Edit(this,this); };
+        }
         menu.Items.Add(edit);
         AddCareMenu();
         menu.Items.Add(new ToolStripSeparator());
@@ -71,8 +63,28 @@ sealed class CatWindow : Form {
             sizes.DropDownItems.Add(size + "x", null, delegate { cat.ResizeCat(value); });
         }
         menu.Items.Add(sizes);
-        menu.Items.Add("Salir", null, delegate { Close(); });
+        menu.Items.Add("Ocultar este gato",null,delegate { Hide(); });
+        if (session!=null) menu.Items.Add("Salir de CatCompany",null,delegate { session.ExitThread(); });
         ContextMenuStrip = menu;
+    }
+
+    internal void UpdateName() {
+        Text = "CatCompany · " + cat.profile.Name;
+        edit.Text = "Perfil de " + cat.profile.Name.Replace("&","&&") + " · " +
+            CatProfile.Labels[(int)cat.profile.Kind] + "…";
+    }
+
+    protected override void OnVisibleChanged(EventArgs e) {
+        base.OnVisibleChanged(e);
+        if (!Visible && !Disposing) { item.Hide(); bubble.Hide(); }
+    }
+
+    protected override void OnFormClosing(FormClosingEventArgs e) {
+        if (e.CloseReason==CloseReason.UserClosing) {
+            e.Cancel=true;
+            Hide();
+        }
+        base.OnFormClosing(e);
     }
 
     void AddCareMenu() {
@@ -109,6 +121,7 @@ sealed class CatWindow : Form {
     }
 
     internal void Tick(int milliseconds) {
+        if (!Visible) return;
         if (Enabled && !dragging && !menu.Visible) cat.Advance(milliseconds);
         RefreshView();
     }

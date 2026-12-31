@@ -1,5 +1,6 @@
 using System;
 using System.Drawing;
+using System.Linq;
 using System.Collections.Generic;
 
 static class Checks {
@@ -92,7 +93,7 @@ static class Checks {
                 store.Save(new CatProfile("  Ñandú  ",kind));
                 var loaded=new ProfileStore(path).Load();
                 Check(loaded.Name=="Ñandú" && loaded.Kind==kind,"Reload profile");
-                using (var dialog=new ProfileDialog(loaded,store))
+                using (var dialog=new ProfileDialog(loaded,store.Save))
                     Check(dialog.AcceptButton!=null,"Profile editor");
             }
             System.IO.File.WriteAllText(path,"invalid");
@@ -443,13 +444,56 @@ static class Checks {
                 Check(visible,"Sprite "+activity);
             }
         }
-        using (var session = new CatSession()) {
-            var second = session.AddCat();
-            second.Tick(25);
-            second.Close();
-            Check(System.Windows.Forms.Application.OpenForms.Count == 1, "Close one cat");
-            new Desktop().Windows();
+        CheckSession();
+    }
+
+    static void CheckSession() {
+        string path=System.IO.Path.Combine(System.IO.Path.GetTempPath(),Guid.NewGuid()+".txt");
+        var store=new ProfileStore(path);
+        try {
+            store.Save(new CatProfile("Nube",Personality.Shy));
+            using(var session=new CatSession(store,false)) {
+                var first=session.windows[0];
+                Check(first.cat.profile.Name=="Nube","Import old profile");
+                session.Change(null,new CatProfile("Sol",Personality.Playful));
+                var second=session.windows[1];
+                Check(!first.Bounds.IntersectsWith(second.Bounds),"Separate initial positions");
+                session.PauseAll(true);
+                Check(first.cat.paused && second.cat.paused,"Pause all");
+                session.PauseAll(false);
+                session.ShowAll(false);
+                session.OpenPanel();
+                var panel=(CatPanel)System.Windows.Forms.Application.OpenForms.Cast<System.Windows.Forms.Form>().First(f=>f is CatPanel);
+                panel.SelectRow(1);
+                Check(panel.Selected==second,"Select second cat");
+                panel.Locate();
+                Check(second.Visible && !first.Visible && !panel.Visible,"Locate hidden cat");
+                session.OpenPanel();
+                session.Change(second,new CatProfile("Luna",Personality.Rebel));
+                panel.Close();
+                Check(!panel.IsDisposed && second.Visible,"Close to tray");
+                session.ShowAll(true);
+                Check(first.Visible && second.Visible,"Show all");
+                new Desktop().Windows();
+            }
+            using(var session=new CatSession(store,false)) {
+                Check(session.windows.Count==2 && session.windows[1].cat.profile.Name=="Luna","Reload both");
+                session.Change(session.windows[0],null);
+                session.Change(session.windows[0],null);
+                Check(store.LoadCats().Length==0 && store.Load().Name=="Nube","Empty roster and intact original");
+                session.OpenPanel();
+                session.Change(null,new CatProfile());
+                Check(session.windows.Count==1,"Add after empty");
+            }
+            Check(System.Windows.Forms.Application.OpenForms.Count==0,"Session cleanup");
+            foreach(Point point in new[]{new Point(-1920,0),new Point(-1,800),new Point(-900,-20)}) {
+                var area=new Rectangle(-1850,-50,1850,1020);
+                var size=new Size(850,690);
+                Check(area.Contains(new Rectangle(CatPanel.PanelLocation(area,point,size),size)),"Panel bounds");
+            }
+        } finally {
+            System.IO.File.Delete(path);
+            System.IO.File.Delete(path+".cats");
         }
-        Check(System.Windows.Forms.Application.OpenForms.Count == 0, "Session cleanup");
     }
 }

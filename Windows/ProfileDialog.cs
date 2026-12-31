@@ -5,7 +5,7 @@ using System.Windows.Forms;
 sealed class ProfileDialog : Form {
     internal CatProfile Result { get; private set; }
 
-    internal ProfileDialog(CatProfile current, ProfileStore store) {
+    internal ProfileDialog(CatProfile current, Action<CatProfile> saveProfile) {
         Text="Perfil de mi gato";
         Font=SystemFonts.MessageBoxFont;
         FormBorderStyle=FormBorderStyle.FixedDialog;
@@ -31,7 +31,7 @@ sealed class ProfileDialog : Form {
         save.Click += delegate {
             try {
                 var profile=new CatProfile(name.Text,(Personality)types.SelectedIndex);
-                if (store!=null) store.Save(profile);
+                if (saveProfile!=null) saveProfile(profile);
                 Result=profile;
                 DialogResult=DialogResult.OK;
             } catch (ArgumentException ex) {

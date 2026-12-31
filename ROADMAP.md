@@ -4,7 +4,7 @@ Queremos que cada gato tenga costumbres reconocibles. Al soltar un ovillo,
 uno podría darle un toque y seguir paseando, otro salir corriendo detrás
 de él y un tercero observarlo desde la puerta de su casita.
 
-**Estado actual:** v0.4 en desarrollo. Queda pendiente la prueba física multimonitor de la v0.3. Las versiones
+**Estado actual:** v0.5 en desarrollo. Queda pendiente la prueba física multimonitor de la v0.3. Las versiones
 siguientes indican el orden previsto de trabajo, sin fechas comprometidas.
 
 ## Principios
@@ -70,11 +70,11 @@ con varios gatos en la v0.5.
 
 ## v0.5 · Bandeja de Windows, convivencia y emociones
 
-- [ ] Mostrar un único icono de CatCompany en el área de notificación, junto
+- [x] Mostrar un único icono de CatCompany en el área de notificación, junto
   al reloj. Al pulsarlo, abrir **Mis gatos**, incluso si todos están ocultos.
-- [ ] Mostrar retrato, nombre, personalidad y actividad de cada gato. Permitir
+- [x] Mostrar retrato, nombre, personalidad y actividad de cada gato. Permitir
   añadir, localizar, editar, pausar y mostrar u ocultar a cada uno.
-- [ ] Incluir controles para pausar a todos, reanudar y salir. Adaptar el
+- [x] Incluir controles para pausar a todos, reanudar y salir. Adaptar el
   panel a barras verticales y horizontales sin salir de la pantalla.
 - [ ] Permitir que varios gatos compartan el escritorio, se acerquen y jueguen.
   Si uno se retira, el otro deja de insistir. El rebelde puede provocar una
@@ -161,13 +161,47 @@ su identidad y preferencias aunque cambie la distribución de monitores.
 ## v0.9 · Integración con Windows y rendimiento
 
 - [ ] Inicio automático opcional, modo no molestar, atajos y control de sonido.
-- [ ] Ocultar gatos durante juegos a pantalla completa o presentaciones.
+- [ ] Ocultar gatos durante presentaciones y ofrecer un modo de juego automático.
 - [ ] Elegir monitores y zonas permitidas. Añadir modo de bajo consumo.
 - [ ] Evaluar actualizaciones opcionales sin exigir conexión para jugar.
 
 **Prueba de cierre.** Medir CPU y memoria con uno y varios gatos. Como objetivo
 inicial para un gato en reposo, buscar menos del 1 % de CPU y 100 MB de RAM.
 Registrar equipo y condiciones de la prueba. Son metas pendientes de medición.
+
+### Modo de juego · Descanso automático
+
+Al empezar una partida, los gatos descansan sin interrumpir al jugador. La
+opción automática será configurable desde la bandeja, con un control manual
+para activar o desactivar el descanso en cualquier momento.
+
+**Detección propuesta**
+
+- [ ] Identificar el ejecutable de la ventana activa y permitir marcarlo como
+  juego o excepción. Dar prioridad a las preferencias del usuario, también
+  en juegos en ventana o sin bordes.
+- [ ] Evaluar si Steam y Xbox permiten identificar una partida activa. Tener
+  el cliente abierto o descargar una actualización no debe activar el descanso.
+- [ ] Probar el uso sostenido de GPU por la aplicación en primer plano como
+  señal complementaria a la pantalla completa. Evitar que un pico de carga,
+  un vídeo o un renderizado activen por sí solos el modo de juego.
+- [ ] Procesar las señales localmente, sin guardar un historial de aplicaciones.
+
+**Durante y después de la partida**
+
+- [ ] Ocultar gatos, juguetes y globos, silenciar sonidos y suspender animaciones,
+  movimiento y necesidades. Mantener la bandeja disponible sin tomar el foco.
+- [ ] Ofrecer como alternativa dejar a los gatos dormidos en su casita en otro
+  monitor, siempre fuera de la pantalla de juego.
+- [ ] Mantener el descanso durante cambios breves de ventana con Alt+Tab.
+  Al terminar, recuperar el estado de cada gato respetando los que ya estaban
+  ocultos o en pausa y cualquier cambio manual durante la partida.
+
+**Prueba de aceptación.** Con un gato activo, otro oculto y otro en pausa,
+abrir Steam o Xbox, iniciar una partida, alternar de ventana y cerrar el juego.
+Comprobar que el descanso empieza al jugar y que solo el gato activo vuelve
+a pasear. Repetir con un juego independiente y con un editor de vídeo como
+control para detectar falsos positivos.
 
 ## v1.0 · Lanzamiento estable
 
@@ -181,6 +215,20 @@ equipo sin herramientas de desarrollo, crear su primer gato, abrir **Mis gatos**
 y cerrar la aplicación sin descargar gráficos por separado.
 
 ## Ideas posteriores
+
+### Linux · Posibilidad por evaluar después de la v1.0
+
+Sin fecha ni versión comprometida. Primero probar una mascota transparente
+con movimiento, arrastre y acceso a los controles en X11 y Wayland. Evaluar
+.NET y Avalonia para la interfaz, manteniendo el comportamiento en Core.
+
+Comprobar por separado la integración con GNOME y KDE Plasma, la detección de
+ventanas, la bandeja y los monitores con distintas escalas. Si un escritorio
+no permite detectar plataformas, evaluar un modo de paseo sin escalada.
+Considerar también Steam Deck en modo escritorio. Decidir el alcance según
+los resultados antes de anunciar compatibilidad.
+
+### Otras ideas
 
 Ciclos de día y noche, eventos estacionales, otras especies, modificaciones de
 la comunidad, fotografías, sesiones de concentración y sonidos ambientales.
