@@ -120,9 +120,10 @@ sealed class CatWindow : Form {
         menu.Items.Add(climate);
     }
 
+    internal bool CanInteract { get { return Visible && Enabled && !dragging && !menu.Visible; } }
     internal void Tick(int milliseconds) {
         if (!Visible) return;
-        if (Enabled && !dragging && !menu.Visible) cat.Advance(milliseconds);
+        if (CanInteract) cat.Advance(milliseconds);
         RefreshView();
     }
     protected override void Dispose(bool disposing) {

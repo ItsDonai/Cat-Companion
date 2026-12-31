@@ -65,8 +65,7 @@ aterriza dentro del área útil al cerrar la ventana que lo sostiene.
 | Tímido | Suele alejarse de movimientos bruscos, objetos nuevos y otros gatos. | Espera a estar solo junto al plato para comer. Si hay compañía constante, busca otro lugar tranquilo. |
 
 **Prueba de cierre.** Al repetir el mismo juego con distintos perfiles se aprecian
-diferencias en ritmo e iniciativa. Los comportamientos sociales se probarán
-con varios gatos en la v0.5.
+diferencias en ritmo e iniciativa. La v0.5 añade encuentros entre varios gatos.
 
 ## v0.5 · Bandeja de Windows, convivencia y emociones
 
@@ -76,7 +75,7 @@ con varios gatos en la v0.5.
   añadir, localizar, editar, pausar y mostrar u ocultar a cada uno.
 - [x] Incluir controles para pausar a todos, reanudar y salir. Adaptar el
   panel a barras verticales y horizontales sin salir de la pantalla.
-- [ ] Permitir que varios gatos compartan el escritorio, se acerquen y jueguen.
+- [x] Permitir que varios gatos compartan el escritorio, se acerquen y jueguen.
   Si uno se retira, el otro deja de insistir. El rebelde puede provocar una
   persecución breve, pero debe respetar el descanso y la hora de comer.
 - [ ] Sustituir las frases de los globos por pictogramas pixel art. Conservar

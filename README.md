@@ -25,6 +25,22 @@ Cerrar el panel mantiene la aplicación en la bandeja. **Salir de CatCompany**
 cierra toda la sesión. Al reiniciar se muestran los gatos guardados. Si la
 lista está vacía, se abre el panel para agregar uno.
 
+## Encuentros entre gatos
+
+Agrega dos gatos y déjalos cerca, sobre el suelo del mismo monitor o sobre
+el mismo tramo visible de una ventana. En **Mis gatos** verás su actividad.
+
+- Dos tranquilos se acercan y se saludan. El encuentro mejora su afecto.
+- Un juguetón invita a jugar. Un rebelde puede iniciar una persecución breve
+  si hay espacio. El juego reduce el aburrimiento.
+- Si uno es tímido, toma distancia y el otro deja de insistir. Al comer
+  también espera un poco si hay otro gato junto al plato.
+
+Cada gato participa en un solo encuentro a la vez. Hay un descanso entre
+encuentros y no se interrumpe a un gato dormido, ocupado con un juguete,
+comiendo, estresado o en pausa. Puedes interrumpir el encuentro arrastrando,
+ocultando o pausando a uno de los dos.
+
 ## Personalizar a tu gato
 
 Haz clic derecho sobre el gato, abre **Perfil de Michi**, escribe un nombre
@@ -159,6 +175,7 @@ manualmente con ventanas reales si modificas el movimiento.
 | --- | --- |
 | [CatSession](Windows/CatSession.cs) | Gestiona la bandeja, los perfiles, las ventanas y el reloj compartido. [CatPanel](Windows/CatPanel.cs) administra la lista. |
 | [CatModel](Core/CatModel.cs) | Estado, decisiones y tiempo de simulación de una mascota. Recibe el entorno mediante `IDesktop`. |
+| [SocialGroup](Core/SocialGroup.cs) | Coordina parejas, saludos, invitaciones, retiradas y persecuciones. |
 | [Navigation](Core/Navigation.cs) | Busca la ruta con menos saltos por los tramos visibles y vuelve a evaluarla en cada parada. |
 | [Movement](Core/Movement.cs), [Flight](Core/Flight.cs) y [ToyGame](Core/ToyGame.cs) | Movimiento y juego privados de cada gato. |
 | [Desktop](Windows/Desktop.cs) | Consulta monitores, cursor y ventanas en orden de superposición. [Surface](Core/Surface.cs) calcula los tramos visibles. |

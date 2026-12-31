@@ -51,7 +51,7 @@ sealed class ToyGame {
         }
         if(toy!=Toy.Laser && following) return;
         if (toy==Toy.Food && cat.profile.Kind==Personality.Shy && now-release<8000 &&
-            Math.Abs(cat.desktop.Pointer.X-tx)<cat.Width && Math.Abs(cat.desktop.Pointer.Y-ty)<cat.Height) return;
+            (cat.dishOccupied || (Math.Abs(cat.desktop.Pointer.X-tx)<cat.Width && Math.Abs(cat.desktop.Pointer.Y-ty)<cat.Height))) return;
         if(cat.ground!=cat.area.Bottom) { cat.motion.Leap(cat.pos,cat.area.Bottom,Surface.Empty); return; }
         double dx=tx-cat.pos-cat.Width/2;
         if(Math.Abs(dx)>cat.scale*6) {

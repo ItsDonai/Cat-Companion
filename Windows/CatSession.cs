@@ -6,6 +6,8 @@ using System.Windows.Forms;
 using System.Runtime.InteropServices;
 
 sealed class CatSession : ApplicationContext {
+    readonly SocialGroup social = new SocialGroup();
+    readonly List<CatModel> active = new List<CatModel>();
     readonly Desktop desktop = new Desktop();
     internal readonly List<CatWindow> windows = new List<CatWindow>();
     readonly Timer timer = new Timer { Interval = 25 };
@@ -64,6 +66,11 @@ sealed class CatSession : ApplicationContext {
             int elapsed=(int)Math.Min(100,clock.ElapsedMilliseconds);
             clock.Restart();
             desktop.BeginFrame();
+            active.Clear();
+            foreach(var window in windows) {
+                if(window.CanInteract) active.Add(window.cat);
+            }
+            social.Tick(active,elapsed);
             foreach(var window in windows) window.Tick(elapsed);
             if (panel!=null && panel.Visible && refresh.ElapsedMilliseconds>=400) {
                 refresh.Restart();

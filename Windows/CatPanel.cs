@@ -142,6 +142,7 @@ sealed class CatPanel : Form {
     static string ActivityName(CatWindow w) {
         if(!w.Visible) return "Oculto";
         if(w.cat.paused) return "En pausa";
+        if(w.cat.social!=null) return w.cat.social.Label;
         if(w.cat.game.toy==Toy.Food) return "Busca comida";
         if(w.cat.game.toy!=Toy.None) return "Jugando";
         switch(w.cat.state) {

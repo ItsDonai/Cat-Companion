@@ -25,6 +25,90 @@ static class Checks {
         if (!ok) throw new InvalidOperationException(name);
     }
 
+    static CatModel Companion(TestDesktop desk,Personality kind,int x) {
+        var cat=new CatModel(desk,desk.area,x);
+        cat.SetProfile(new CatProfile("Gato",kind));
+        cat.pos=x;
+        cat.explore=false;
+        cat.nextSocial=0;
+        cat.Begin(Activity.Sit);
+        return cat;
+    }
+
+    static void Social() {
+        var desk=new TestDesktop();
+        var left=Companion(desk,Personality.Rebel,600);
+        var right=Companion(desk,Personality.Playful,900);
+        var cats=new List<CatModel>{left,right};
+        var group=new SocialGroup();
+        Action tick=delegate {
+            group.Tick(cats,25);
+            foreach(var c in cats) c.Advance(25);
+        };
+        bool invitation=false, chase=false;
+        for(int i=0;i<200;i++) {
+            tick();
+            if(left.social==null) break;
+            Check(left.social==right.social,"Mutual encounter");
+            invitation |= left.social.Label=="Invitando a jugar";
+            chase |= left.social.Label=="Persiguiendo";
+        }
+        Check(invitation && chase && left.social==null && right.social==null,"Brief pursuit");
+        Check(left.habits.fun>65 && right.habits.affection>75,"Social rewards");
+        for(int i=0;i<24;i++) tick();
+        Check(left.social==null,"Respect cooldown");
+
+        left=Companion(desk,Personality.Shy,600);
+        right=Companion(desk,Personality.Rebel,750);
+        cats=new List<CatModel>{left,right};
+        group=new SocialGroup();
+        tick();
+        Check(left.social!=null,"Shy meeting");
+        for(int i=0;i<60 && left.social!=null;i++) tick();
+        Check(left.pos<540 && right.pos>=750 && left.social==null,"No pursuit of shy cat");
+
+        left=Companion(desk,Personality.Calm,600);
+        right=Companion(desk,Personality.Calm,720);
+        cats=new List<CatModel>{left,right};
+        group=new SocialGroup();
+        tick(); tick();
+        Check(left.social.Label=="Saludando","Quiet greeting");
+        left.Pause(true);
+        tick();
+        Check(right.social==null && left.paused,"Pause interrupts");
+        left.Pause(false);
+        left.nextSocial=right.nextSocial=0;
+        left.until=right.until=0;
+        right.Begin(Activity.Nap);
+        group.Tick(cats,500);
+        Check(left.social==null && right.state==Activity.Nap,"Respect sleep");
+        right.Begin(Activity.Sit);
+        group.Tick(cats,500);
+        Check(left.social!=null,"Resume encounters");
+        cats.Remove(right);
+        tick();
+        Check(left.social==null && right.social==null,"Hidden or removed partner");
+        cats.Add(right);
+        left.nextSocial=right.nextSocial=0;
+        right.ground-=200;
+        group.Tick(cats,500);
+        Check(left.social==null,"Separate floors");
+
+        left=Companion(desk,Personality.Shy,600);
+        right=Companion(desk,Personality.Playful,650);
+        cats=new List<CatModel>{left,right};
+        group=new SocialGroup();
+        desk.Pointer=new Point(650,1420);
+        left.game.Play(Toy.Food);
+        for(int i=0;i<81;i++) tick();
+        desk.Pointer=Point.Empty;
+        tick();
+        Check(left.social==null && left.dishOccupied && left.game.toy==Toy.Food,"No interruption at food");
+        right.pos=1200;
+        tick();
+        Check(left.game.toy==Toy.None,"Quiet meal");
+    }
+
     static void Needs() {
         var desk=new TestDesktop();
         var cat=new CatModel(desk,desk.area,31);
@@ -378,6 +462,7 @@ static class Checks {
     }
 
     internal static void Run() {
+        Social();
         Needs();
         Profiles();
         Climbing();

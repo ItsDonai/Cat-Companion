@@ -83,7 +83,8 @@ sealed class Habits {
             nextRest=cat.Time+40000;
             return;
         }
-        if (cat.Time>=nextRequest && cat.Time>=cat.until) {
+        if (cat.social!=null && cat.profile.Kind!=Personality.Shy) return;
+        if (cat.social==null && cat.Time>=nextRequest && cat.Time>=cat.until) {
             if (hunger>=75) cat.Say("¿Comida?");
             else if (affection<35) {
                 cat.Say("¿Caricias?");
@@ -95,7 +96,7 @@ sealed class Habits {
                 cat.Say("¿Jugamos?");
             nextRequest=cat.Time+(hunger>=75 ? 120000 : 60000);
         }
-        if (cat.Time>=nextInterest && stress<40 && (curiosity>=65 || Boredom>=75)) {
+        if (cat.social==null && cat.Time>=nextInterest && stress<40 && (curiosity>=65 || Boredom>=75)) {
             if (cat.explore) cat.nextExplore=cat.Time;
             else {
                 cat.Begin(Activity.Walk);
@@ -108,6 +109,7 @@ sealed class Habits {
         if (observed && cat.Time>=nextRetreat && Math.Abs(dx)<cat.Width &&
             Math.Abs(p.Y-cat.ground+cat.Height/2)<cat.Height &&
             Math.Abs(p.X-previous.X)+Math.Abs(p.Y-previous.Y)>cat.scale*9) {
+            cat.social=null;
             cat.direction=dx<0 ? 1 : -1;
             cat.Begin(Activity.Walk);
             nextRetreat=cat.Time+3500;

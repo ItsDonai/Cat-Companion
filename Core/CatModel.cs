@@ -16,8 +16,12 @@ sealed class CatModel {
     internal readonly IDesktop desktop;
     internal readonly Random random;
     internal readonly Habits habits;
+    internal SocialGroup.Encounter social;
+    internal long nextSocial=2500;
+    internal bool dishOccupied;
     internal CatProfile profile { get; private set; }
     internal void SetProfile(CatProfile value) {
+        social=null;
         profile=value;
         habits.Reset();
         nextExplore=Time+ExploreDelay();
@@ -107,6 +111,7 @@ sealed class CatModel {
         Begin(paused ? Activity.Sit : Activity.Walk);
     }
     internal void ResetPlay() {
+        social=null;
         game.Clear();
         motion.Cancel();
         nextExplore = Time + ExploreDelay();
@@ -116,7 +121,7 @@ sealed class CatModel {
         until = Time + 2400;
     }
     internal void Drag(Point location, Rectangle work) {
-        if(game.toy!=Toy.None || state!=Activity.Sit || motion.approaching) {
+        if(social!=null || game.toy!=Toy.None || state!=Activity.Sit || motion.approaching) {
             ResetPlay();
             Begin(Activity.Sit);
         }
@@ -177,6 +182,7 @@ sealed class CatModel {
         else seamOffset = 0;
         if(!paused && !motion.Busy && platform.IsEmpty && ground<area.Bottom) motion.Fall();
         habits.Update(dt);
+        if(social!=null) return;
         if(game.toy!=Toy.None) game.Chase(now,dt);
         if(motion.Busy)
             motion.Travel(dt,now-started);
